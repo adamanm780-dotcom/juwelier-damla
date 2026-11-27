@@ -177,7 +177,20 @@ $('#wcRingCount').onclick=()=>{remember();if(state.rings.length===2){state.rings
 $('#wcSave').onclick=saveDialog;$('#wcDetails').onclick=()=>$('#wcSummary').scrollIntoView({behavior:'smooth'});$('#wcCopy').onclick=()=>copy(summaryText());$('#wcImage').onclick=()=>viewer?.download();
 $('#wcPrint').onclick=()=>{const url=viewer?.snapshot();$('.wc-print-image')?.remove();if(url){const image=document.createElement('img');image.className='wc-print-image';image.src=url;$('#wcSummary').prepend(image);}window.print();};
 $('#wcWhatsapp').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(summaryText()),'_blank','noopener');$('#wcMail').onclick=()=>{location.href='mailto:?subject='+encodeURIComponent('Meine Trauring-Konfiguration bei Damla')+'&body='+encodeURIComponent(summaryText());};
-$('#wcFullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('.wc-studio').requestFullscreen?.().catch(()=>toast('Vollbild ist in diesem Browser nicht verfügbar.'));};
+// Vollbild: echte Fullscreen-API, wo vorhanden (Desktop, Android). iPhone-Safari kennt sie für
+// normale Elemente nicht – dort legt sich das Studio per CSS über den ganzen Bildschirm.
+{const studioEl=$('.wc-studio'),fsBtn=$('#wcFullscreen'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsLabel=()=>{const on=!!fsEl()||studioEl.classList.contains('is-vollbild');fsBtn.textContent=on?'✕':'⛶';fsBtn.setAttribute('aria-label',on?'Vollbild schließen':'3D-Ansicht im Vollbild');};
+const pseudo=on=>{studioEl.classList.toggle('is-vollbild',on);document.documentElement.classList.toggle('wc-vollbild-offen',on);fsLabel();};
+fsBtn.onclick=()=>{
+  if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  if(studioEl.classList.contains('is-vollbild')){pseudo(false);return;}
+  const req=studioEl.requestFullscreen||studioEl.webkitRequestFullscreen;
+  if(!req||!(document.fullscreenEnabled||document.webkitFullscreenEnabled)){pseudo(true);return;}
+  try{const p=req.call(studioEl);p?.catch?.(()=>pseudo(true));}catch{pseudo(true);}
+};
+document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&studioEl.classList.contains('is-vollbild'))pseudo(false);});}
 window.addEventListener('hashchange',()=>{try{if(/^#[dk]=/.test(location.hash))loadState(S.decode(location.href));}catch{toast('Der Konfigurationslink ist nicht gültig.');}});
 render();
 try{viewer=new WeddingViewer($('#kfBuehne'));await viewer.init();viewer.update(state,true);rotateButton();render();}catch(error){console.error('3D-Ansicht:',error);$('#kfWebglHinweis').hidden=false;$('.wc-loading').hidden=true;}
