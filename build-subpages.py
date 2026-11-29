@@ -591,21 +591,21 @@ vr_cards = '\n\n'.join("""        <article class="service-card reveal%s">
         </article>""" % ('' if i == 0 else ' d%d' % min(i, 3), icon, name, txt)
     for i, (name, icon, txt) in enumerate(VR_POINTS))
 
-# — Handyfotos aus dem Laden, Etiketten klassisch wegretuschiert —
+# — Generierte Motive nach echten Ringen aus der Vitrine (v06, v10, v17) —
 # Editoriale Auswahl ohne Modell-, Material- oder Preiszuordnung.
 VR_MODELLE = [
-    ("ladenfotos/verlobung-pave.webp", 1120, 1400,
-     "Verlobungsring mit ovalem Stein und Steinreihe auf einem Samthalter im Laden",
+    ("verlobung-serie/formen.webp", 1120, 1400,
+     "Drei Verlobungsringe mit ovalem, tropfenförmigem und rechteckigem Stein auf Seide",
      "Klare Formen",
-     "Ein ovaler Stein, vier Krappen, eine feine Schiene. "
-     "Fotografiert bei uns im Laden."),
-    ("ladenfotos/verlobung-profil.webp", 1120, 1400,
-     "Verlobungsring von der Seite mit Blick auf Krappen und Steinkranz",
+     "Oval, als Tropfen oder rechteckig: "
+     "Die Form des Steins gibt jedem Ring seinen eigenen Charakter."),
+    ("verlobung-serie/fassung.webp", 1120, 1400,
+     "Goldener Verlobungsring mit ovalem Stein, vier Krappen und Steinreihe auf der Schiene",
      "Feine Unterschiede",
      "Fassung, Steinform und Ringschiene prägen den Eindruck. "
      "Aus der Nähe werden die Unterschiede sichtbar."),
-    ("ladenfotos/verlobung-auslage.webp", 1120, 1400,
-     "Verlobungsringe in der Auslage, nach Ringgrößen sortiert",
+    ("verlobung-serie/anprobe.webp", 1120, 1400,
+     "Verlobungsring mit rechteckigem Stein an der Hand, dahinter zwei weitere Ringe",
      "In Ruhe auswählen",
      "Manchmal entscheidet ein kleines Detail. "
      "Wir nehmen uns Zeit, gemeinsam mit Ihnen genauer hinzusehen."),
@@ -961,13 +961,13 @@ DELAYS = ['', ' d1', ' d2', '', ' d1', ' d2']
 # nicht wie sechs schwarze Kacheln wirken.
 # Die Bilder illustrieren nur die Ueberschrift daneben und sind damit
 # schmueckend — leeres alt, sonst liest der Screenreader alles doppelt.
-RP_BILDER = ['service-rhodinieren', 'service-vergolden', 'service-loeten',
-             'service-ringweite', 'service-gravuren', 'service-aufbereitung']
+RP_BILDER = ['01-rhodinieren', '02-vergolden', '03-loetarbeiten',
+             '04-ringweite', '05-gravuren', '06-aufbereitung']
 
 rp_cards = '\n\n'.join("""        <article class="service-card service-card--foto reveal%s">
-          <img class="rp-foto" src="assets/ladenfotos/%s.webp" srcset="assets/ladenfotos/%s-640.webp 640w, assets/ladenfotos/%s.webp 1200w"
+          <img class="rp-foto" src="assets/damla-bilder-v2/%s.webp" srcset="assets/damla-bilder-v2/%s-640.webp 640w, assets/damla-bilder-v2/%s.webp 1448w"
                sizes="(max-width: 760px) 90vw, (max-width: 1100px) 45vw, 400px" alt="" aria-hidden="true"
-               width="1200" height="900" loading="lazy" decoding="async">
+               width="1448" height="1086" loading="lazy" decoding="async">
           <div class="service-icon" aria-hidden="true">
             <svg viewBox="0 0 48 48">
               %s

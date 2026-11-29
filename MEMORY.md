@@ -63,7 +63,7 @@ Nutzerauftrag: Ringe „genauso realistisch wie konfigurator.schwarz-trauringe.d
 - Unsichere Werte (Ring 1 + 18 Mittelstein) bleiben weg; Handschriftlicher Preis geht IMMER vor Etikettpreis (User 25.10.). Nr. 10 = 2850, Nr. 19 = 2900 (Foto Z1-089, im ZIP falsch Ring 17 zugeordnet). Nr. 4/6/7 = Aufdruck 3408/3645/3786 € (vom User bestätigt). Ohne Preis: 11, 12.
 - Steinart bewusst neutral („Mittelstein"): Etiketten tragen LG-/LAB-/CVD-Hinweise → vermutlich Labordiamanten, vom Haus nicht bestätigt. Vor „Diamant"-Wording Kennzeichnung klären.
 
-## Ladenfotos und Laufband (29.11.2026)
-- Nutzer: Bildserie V2 (`assets/damla-bilder-v2/`) sieht zu stark nach KI aus. Ersetzt durch `assets/ladenfotos/` (17 Motive): iPhone-Fotos aus dem Laden vom 27.10. (Etiketten klassisch wegretuschiert, keine KI), Schaufenster und Fassade im Original, Ringauslagen und Trauringpaare aus `photos-20260928`. Letztere sind KI-retuschierte Fotos; von den Trauringen liegt kein unbearbeitetes Original vor.
-- Noch KI/Render: `assets/fassung/*`, vermutlich `vr-getragen-*`, Videobänder, `editorial/window-detail` (Original nur 382 px breit).
+## Verlobungsring-Slider und Laufband (29.11.2026)
+- Nutzer: NUR die drei Bilder im Slider „Ein Blick in unsere Auswahl“ (`verlobungsringe.html`) sollten neu sein, und zwar schön generiert. Rohe Handyfotos aus dem Laden gefielen ihm nicht und sind wieder raus; alle anderen Seiten behalten die Bildserie V2.
+- Neue Motive `assets/verlobung-serie/` (GPT Image 2.6, Vorlagen: echte Vitrine-Ringe v06, v10, v17): champagnerfarbene Seide, warmes Abendlicht, Filmkorn. Texte behaupten nicht, dass es Ladenfotos sind.
 - Laufband = Goldkette mit gezeichneten Anhängern, erzeugt von `laufband.py` (in `build-index.py` eingebunden). Vier Sätze, damit 3440 px gefüllt sind.
