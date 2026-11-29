@@ -1184,39 +1184,77 @@
     .reveal-lines .tl__line:nth-child(2) > span { transition-delay: 0.14s; }
     .reveal-lines.in .tl__line > span { transform: translateY(0); }
 
+
     /* ═══════════════════════════════════════════
-       MARQUEE-BAND (Editorial-Laufband)
+       LAUFBAND: Goldkette mit Anhaengern (laufband.py)
     ═══════════════════════════════════════════ */
-    .marquee {
+    .jk-defs { position: absolute; }
+    .jk-band {
+      --jk-b: clamp(250px, 24vw, 400px);
       overflow: hidden;
-      padding: clamp(26px, 4vw, 46px) 0;
-      border-top: 1px solid var(--border-gold);
-      border-bottom: 1px solid var(--border-gold);
-      background: rgba(255, 254, 251, 0.6);
+      padding: clamp(20px, 2.4vw, 34px) 0 clamp(24px, 2.8vw, 40px);
+      background: linear-gradient(180deg, rgba(255,254,251,0.35), rgba(250,245,234,0.9) 55%, rgba(255,254,251,0.35));
     }
-    .marquee__track {
-      display: flex;
-      align-items: center;
-      gap: clamp(28px, 4vw, 56px);
-      width: max-content;
-      animation: marquee 36s linear infinite;
+    .jk-lauf { display: flex; width: max-content; animation: jk-lauf var(--jk-dauer, 60s) linear infinite; }
+    .jk-satz { display: flex; flex: none; margin: 0; padding: 0; list-style: none; }
+    .jk-glied {
+      position: relative;
+      display: block;
+      width: var(--jk-b);
+      padding-top: calc(var(--jk-b) * 0.43);
+      color: var(--ink);
+      text-align: center;
+      text-decoration: none;
     }
-    .marquee__track span {
+    .jk-kette {
+      position: absolute; left: 0; top: 0;
+      width: 100%; height: calc(var(--jk-b) * 0.28);
+      overflow: visible;
+    }
+    /* Die Oese greift ins tiefste Kettenglied: (12 + 62) / 400 der Breite. */
+    .jk-motiv {
+      position: absolute;
+      left: 50%;
+      top: calc(var(--jk-b) * 0.174);
+      width: calc(var(--jk-b) * 0.235);
+      height: calc(var(--jk-b) * 0.2526);
+      margin-left: calc(var(--jk-b) * -0.1175);
+      overflow: visible;
+      transform-origin: 50% 6%;
+      animation: jk-pendel 4.6s ease-in-out infinite alternate;
+    }
+    .jk-satz li:nth-child(2n) .jk-motiv { animation-duration: 5.4s; animation-delay: -2.1s; }
+    .jk-satz li:nth-child(3n) .jk-motiv { animation-duration: 6.1s; animation-delay: -3.7s; }
+    .jk-wort {
+      display: block;
+      padding: 0.5em 0.4em 0.2em;
       font-family: var(--font-serif);
       font-style: italic;
-      font-weight: 300;
-      font-size: clamp(1.5rem, 3.2vw, 2.4rem);
-      color: rgba(27, 25, 22, 0.22);
+      font-weight: 400;
+      font-size: clamp(1.25rem, 1.75vw, 1.75rem);
+      line-height: 1.15;
       white-space: nowrap;
+      transition: color 0.35s ease;
     }
-    .marquee__track .diamond {
-      font-style: normal;
-      font-size: clamp(0.7rem, 1.2vw, 0.95rem);
-      color: var(--gold);
-      opacity: 0.75;
+    a.jk-glied:hover .jk-wort, a.jk-glied:focus-visible .jk-wort { color: var(--gold-dark); }
+    a.jk-glied:focus-visible { outline: 1px solid var(--gold-dark); outline-offset: -4px; }
+    .jk-k, .jk-e, .jk-m, .jk-d, .jk-f, .jk-s {
+      fill: none; stroke: url(#jkGold); stroke-linejoin: round; stroke-linecap: round;
     }
-    @keyframes marquee {
-      to { transform: translateX(-50%); }
+    .jk-k { stroke: #B58B40; stroke-width: 1.5; }
+    .jk-e { stroke: #8F6B2E; stroke-width: 2.3; }
+    .jk-m { stroke-width: 2.3; }
+    .jk-d { stroke-width: 1; }
+    .jk-s { fill: url(#jkStein); stroke-width: 1.7; }
+    .jk-f { stroke-width: 0.8; opacity: 0.85; }
+    .jk-t { fill: #A07838; font: italic 500 40px 'Cormorant Garamond', Georgia, serif; text-anchor: middle; }
+    @media (hover: hover) { .jk-band:hover .jk-lauf { animation-play-state: paused; } }
+    .jk-band:focus-within .jk-lauf { animation-play-state: paused; }
+    @keyframes jk-lauf { to { transform: translate3d(-25%, 0, 0); } }
+    @keyframes jk-pendel { from { transform: rotate(-3.2deg); } to { transform: rotate(3.2deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .jk-band { overflow-x: auto; }
+      .jk-lauf, .jk-motiv { animation: none !important; }
     }
 
     /* ═══════════════════════════════════════════
@@ -1259,7 +1297,6 @@
       .reveal-img img { clip-path: none; transform: none; }
       .reveal-img figcaption { opacity: 1; transform: none; }
       .reveal-lines .tl__line > span { transform: none; }
-      .marquee__track { animation: none; }
       #cursorGlow { display: none; }
       .hero__eyebrow, .hero__title, .hero__text,
       .hero__actions, #kastenCanvas,
@@ -1971,22 +2008,11 @@
   </section>
 
   <!-- Editorial-Laufband -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee__track">
-      <span>Trauringe</span><span class="diamond">◆</span>
-      <span>Verlobungsringe</span><span class="diamond">◆</span>
-      <span>Ketten</span><span class="diamond">◆</span>
-      <span>Ohrringe</span><span class="diamond">◆</span>
-      <span>Armbänder</span><span class="diamond">◆</span>
-      <span>Persönliche Beratung</span><span class="diamond">◆</span>
-      <span>Trauringe</span><span class="diamond">◆</span>
-      <span>Verlobungsringe</span><span class="diamond">◆</span>
-      <span>Ketten</span><span class="diamond">◆</span>
-      <span>Ohrringe</span><span class="diamond">◆</span>
-      <span>Armbänder</span><span class="diamond">◆</span>
-      <span>Persönliche Beratung</span><span class="diamond">◆</span>
-    </div>
-  </div>
+  <svg class="jk-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="jkGold" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="70" y2="86"><stop offset="0" stop-color="#E3C78A"/><stop offset=".38" stop-color="#BE9345"/><stop offset=".6" stop-color="#936C2B"/><stop offset="1" stop-color="#D2AC62"/></linearGradient><linearGradient id="jkStein" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset=".55" stop-color="#F1E6CE"/><stop offset="1" stop-color="#FFF9EC"/></linearGradient></defs><symbol id="jk-kette" viewBox="0 0 400 112" preserveAspectRatio="none" overflow="visible"><path class="jk-k" d="M-1.5 11.1A5.4 3.1 31.4 1 1 7.7 16.7A5.4 3.1 31.4 1 1 -1.5 11.1ZM11.0 18.7A5.4 3.1 29.7 1 1 20.4 24.0A5.4 3.1 29.7 1 1 11.0 18.7ZM23.7 25.9A5.4 3.1 28.0 1 1 33.3 30.9A5.4 3.1 28.0 1 1 23.7 25.9ZM36.7 32.7A5.4 3.1 26.2 1 1 46.3 37.4A5.4 3.1 26.2 1 1 36.7 32.7ZM49.8 39.1A5.4 3.1 24.2 1 1 59.6 43.5A5.4 3.1 24.2 1 1 49.8 39.1ZM63.2 45.0A5.4 3.1 22.2 1 1 73.2 49.1A5.4 3.1 22.2 1 1 63.2 45.0ZM76.7 50.5A5.4 3.1 20.1 1 1 86.9 54.2A5.4 3.1 20.1 1 1 76.7 50.5ZM90.6 55.5A5.4 3.1 17.9 1 1 100.8 58.8A5.4 3.1 17.9 1 1 90.6 55.5ZM104.5 59.9A5.4 3.1 15.6 1 1 114.9 62.8A5.4 3.1 15.6 1 1 104.5 59.9ZM118.5 63.8A5.4 3.1 13.3 1 1 129.1 66.2A5.4 3.1 13.3 1 1 118.5 63.8ZM132.8 67.0A5.4 3.1 10.9 1 1 143.4 69.1A5.4 3.1 10.9 1 1 132.8 67.0ZM147.3 69.7A5.4 3.1 8.4 1 1 157.9 71.3A5.4 3.1 8.4 1 1 147.3 69.7ZM161.7 71.8A5.4 3.1 5.8 1 1 172.5 72.9A5.4 3.1 5.8 1 1 161.7 71.8ZM176.3 73.2A5.4 3.1 3.2 1 1 187.1 73.8A5.4 3.1 3.2 1 1 176.3 73.2ZM190.9 73.9A5.4 3.1 0.6 1 1 201.7 74.0A5.4 3.1 0.6 1 1 190.9 73.9ZM205.5 74.0A5.4 3.1 -1.9 1 1 216.3 73.6A5.4 3.1 -1.9 1 1 205.5 74.0ZM220.1 73.4A5.4 3.1 -4.5 1 1 230.9 72.6A5.4 3.1 -4.5 1 1 220.1 73.4ZM234.7 72.2A5.4 3.1 -7.1 1 1 245.5 70.8A5.4 3.1 -7.1 1 1 234.7 72.2ZM249.3 70.3A5.4 3.1 -9.6 1 1 259.9 68.5A5.4 3.1 -9.6 1 1 249.3 70.3ZM263.6 67.8A5.4 3.1 -12.1 1 1 274.2 65.5A5.4 3.1 -12.1 1 1 263.6 67.8ZM278.0 64.6A5.4 3.1 -14.5 1 1 288.4 61.9A5.4 3.1 -14.5 1 1 278.0 64.6ZM292.1 60.9A5.4 3.1 -16.8 1 1 302.5 57.8A5.4 3.1 -16.8 1 1 292.1 60.9ZM306.1 56.6A5.4 3.1 -19.0 1 1 316.3 53.1A5.4 3.1 -19.0 1 1 306.1 56.6ZM319.9 51.8A5.4 3.1 -21.2 1 1 329.9 47.9A5.4 3.1 -21.2 1 1 319.9 51.8ZM333.5 46.4A5.4 3.1 -23.2 1 1 343.5 42.1A5.4 3.1 -23.2 1 1 333.5 46.4ZM346.9 40.6A5.4 3.1 -25.2 1 1 356.7 36.0A5.4 3.1 -25.2 1 1 346.9 40.6ZM360.1 34.3A5.4 3.1 -27.1 1 1 369.7 29.4A5.4 3.1 -27.1 1 1 360.1 34.3ZM373.2 27.6A5.4 3.1 -28.9 1 1 382.6 22.3A5.4 3.1 -28.9 1 1 373.2 27.6ZM386.0 20.4A5.4 3.1 -30.6 1 1 395.2 14.9A5.4 3.1 -30.6 1 1 386.0 20.4Z"/><path class="jk-e" d="M5.7 15.5L12.9 19.8M18.3 22.9L25.7 26.9M31.3 29.9L38.7 33.7M44.3 36.4L51.9 40.0M57.5 42.6L65.3 45.9M71.1 48.3L78.9 51.3M84.7 53.4L92.7 56.2M98.6 58.1L106.6 60.5M112.6 62.2L120.8 64.3M126.9 65.7L135.1 67.5M141.2 68.7L149.4 70.1M155.6 71.0L164.0 72.0M170.2 72.7L178.6 73.3M184.8 73.7L193.2 74.0M199.4 74.0L207.8 73.9M214.0 73.7L222.4 73.2M228.6 72.8L237.0 71.9M243.1 71.1L251.5 69.9M257.7 68.9L265.9 67.3M272.0 66.0L280.2 64.1M286.2 62.5L294.2 60.3M300.2 58.5L308.2 55.9M314.2 53.8L322.0 50.9M327.8 48.7L335.6 45.5M341.4 43.0L349.0 39.6M354.6 37.0L362.2 33.3M367.7 30.4L375.1 26.5M380.6 23.5L387.8 19.3M393.2 16.2L400.4 11.8"/></symbol><symbol id="jk-trauringe" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-d" d="M40 10.6V19"/><circle class="jk-m" cx="29" cy="42" r="21"/><circle class="jk-d" cx="29" cy="42" r="16.6"/><circle class="jk-m" cx="51" cy="46" r="21"/><circle class="jk-d" cx="51" cy="46" r="16.6"/></symbol><symbol id="jk-verlobung" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><circle class="jk-m" cx="40" cy="58" r="20"/><circle class="jk-d" cx="40" cy="58" r="16.6"/><path class="jk-m" d="M30.5 26.5 35 39M49.5 26.5 45 39"/><circle class="jk-s" cx="40" cy="24" r="11.5"/><path class="jk-f" d="M45.5 26.3L42.3 29.5L37.7 29.5L34.5 26.3L34.5 21.7L37.7 18.5L42.3 18.5L45.5 21.7ZM45.5 21.7L51.5 24.0L45.5 26.3M45.5 26.3L48.1 32.1L42.3 29.5M42.3 29.5L40.0 35.5L37.7 29.5M37.7 29.5L31.9 32.1L34.5 26.3M34.5 26.3L28.5 24.0L34.5 21.7M34.5 21.7L31.9 15.9L37.7 18.5M37.7 18.5L40.0 12.5L42.3 18.5M42.3 18.5L48.1 15.9L45.5 21.7"/></symbol><symbol id="jk-ketten" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-d" d="M40 10.6V16"/><path class="jk-s" d="M40 16C49 31 58 40 58 53a18 18 0 0 1-36 0C22 40 31 31 40 16Z"/><path class="jk-f" d="M40 16 33 47h14ZM33 47 22 53M47 47l11 6M33 47l-4 20M47 47l4 20M33 47l7 24 7-24M30.5 31.5 33 47M49.5 31.5 47 47"/></symbol><symbol id="jk-ohrringe" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-d" d="M40 10.6 22 16M40 10.6 58 16"/><circle class="jk-s" cx="22" cy="20" r="4.4"/><circle class="jk-s" cx="58" cy="20" r="4.4"/><ellipse class="jk-m" cx="22" cy="50" rx="15" ry="25"/><ellipse class="jk-d" cx="22" cy="51" rx="11.5" ry="21"/><ellipse class="jk-m" cx="58" cy="50" rx="15" ry="25"/><ellipse class="jk-d" cx="58" cy="51" rx="11.5" ry="21"/></symbol><symbol id="jk-armband" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-d" d="M40 10.6V12.5"/><circle class="jk-s" cx="63.0" cy="39.0" r="3.5"/><circle class="jk-s" cx="61.6" cy="46.9" r="3.5"/><circle class="jk-s" cx="57.6" cy="53.8" r="3.5"/><circle class="jk-s" cx="51.5" cy="58.9" r="3.5"/><circle class="jk-s" cx="44.0" cy="61.7" r="3.5"/><circle class="jk-s" cx="36.0" cy="61.7" r="3.5"/><circle class="jk-s" cx="28.5" cy="58.9" r="3.5"/><circle class="jk-s" cx="22.4" cy="53.8" r="3.5"/><circle class="jk-s" cx="18.4" cy="46.9" r="3.5"/><circle class="jk-s" cx="17.0" cy="39.0" r="3.5"/><circle class="jk-s" cx="18.4" cy="31.1" r="3.5"/><circle class="jk-s" cx="22.4" cy="24.2" r="3.5"/><circle class="jk-s" cx="28.5" cy="19.1" r="3.5"/><circle class="jk-s" cx="36.0" cy="16.3" r="3.5"/><circle class="jk-s" cx="44.0" cy="16.3" r="3.5"/><circle class="jk-s" cx="51.5" cy="19.1" r="3.5"/><circle class="jk-s" cx="57.6" cy="24.2" r="3.5"/><circle class="jk-s" cx="61.6" cy="31.1" r="3.5"/></symbol><symbol id="jk-beratung" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-d" d="M40 10.6V15"/><circle class="jk-s" cx="40" cy="35" r="20"/><circle class="jk-d" cx="40" cy="35" r="15.8"/><path class="jk-f" d="M30 31a11 11 0 0 1 8-6.6"/><path class="jk-m" d="M37 55.4h6L45 79q-5 4-10 0Z"/></symbol><symbol id="jk-haus" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-m" d="M22 25Q32 25 40 13Q48 25 58 25V73H22Z"/><path class="jk-d" d="M26 29Q34 28.5 40 19.5Q46 28.5 54 29V69H26Z"/><text class="jk-t" x="40" y="62">3</text></symbol><symbol id="jk-lilie" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-m" d="M40 11C33 22 30 30 33 40Q35 47 38 53H42Q45 47 47 40C50 30 47 22 40 11Z"/><path class="jk-m" d="M37 52C33 35 20 28 15 40C12 49 21 55 25 47M43 52C47 35 60 28 65 40C68 49 59 55 55 47"/><rect class="jk-m" x="30" y="52" width="20" height="5" rx="2"/><path class="jk-m" d="M38 57C37 66 31 72 26 70M42 57C43 66 49 72 54 70M40 57V78"/></symbol><symbol id="jk-uhr" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-d" d="M40 10.6V18"/><circle class="jk-m" cx="40" cy="43" r="25"/><circle class="jk-d" cx="40" cy="43" r="21"/><path class="jk-d" d="M40 25v4M40 57v4M22 43h4M54 43h4"/><path class="jk-m" d="M40 30v13l-9 6"/></symbol><symbol id="jk-stern" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-s" d="M40 12 47.6 32.5 69.5 33.4 52.4 47 58.2 68 40 56 21.8 68 27.6 47 10.5 33.4 32.4 32.5Z"/><path class="jk-f" d="M40 12V56M69.5 33.4 40 43M58.2 68 40 43M21.8 68 40 43M10.5 33.4 40 43M47.6 32.5 40 43M52.4 47 40 43M27.6 47 40 43M32.4 32.5 40 43"/></symbol><symbol id="jk-stimmen" viewBox="0 0 80 86"><circle class="jk-m" cx="40" cy="6" r="4.6"/><path class="jk-d" d="M40 10.6V18"/><circle class="jk-m" cx="40" cy="43" r="25"/><circle class="jk-d" cx="40" cy="43" r="21"/><path class="jk-m" d="M36 34q-8 2-8 12h8v-7h-4M52 34q-8 2-8 12h8v-7h-4"/></symbol></svg>
+  <nav class="jk-band" aria-label="Sortiment" style="--jk-dauer:64s"><div class="jk-lauf"><ul class="jk-satz"><li><a class="jk-glied" href="trauringe.html"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-trauringe"/></svg><span class="jk-wort">Trauringe</span></a></li><li><a class="jk-glied" href="verlobungsringe.html"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-verlobung"/></svg><span class="jk-wort">Verlobungsringe</span></a></li><li><a class="jk-glied" href="#collections"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ketten"/></svg><span class="jk-wort">Ketten</span></a></li><li><a class="jk-glied" href="#collections"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ohrringe"/></svg><span class="jk-wort">Ohrringe</span></a></li><li><a class="jk-glied" href="#collections"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-armband"/></svg><span class="jk-wort">Armbänder</span></a></li><li><a class="jk-glied" href="#anfrage"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-beratung"/></svg><span class="jk-wort">Persönliche Beratung</span></a></li></ul>
+      <ul class="jk-satz" aria-hidden="true"><li><a class="jk-glied" href="trauringe.html" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-trauringe"/></svg><span class="jk-wort">Trauringe</span></a></li><li><a class="jk-glied" href="verlobungsringe.html" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-verlobung"/></svg><span class="jk-wort">Verlobungsringe</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ketten"/></svg><span class="jk-wort">Ketten</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ohrringe"/></svg><span class="jk-wort">Ohrringe</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-armband"/></svg><span class="jk-wort">Armbänder</span></a></li><li><a class="jk-glied" href="#anfrage" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-beratung"/></svg><span class="jk-wort">Persönliche Beratung</span></a></li></ul>
+      <ul class="jk-satz" aria-hidden="true"><li><a class="jk-glied" href="trauringe.html" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-trauringe"/></svg><span class="jk-wort">Trauringe</span></a></li><li><a class="jk-glied" href="verlobungsringe.html" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-verlobung"/></svg><span class="jk-wort">Verlobungsringe</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ketten"/></svg><span class="jk-wort">Ketten</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ohrringe"/></svg><span class="jk-wort">Ohrringe</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-armband"/></svg><span class="jk-wort">Armbänder</span></a></li><li><a class="jk-glied" href="#anfrage" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-beratung"/></svg><span class="jk-wort">Persönliche Beratung</span></a></li></ul>
+      <ul class="jk-satz" aria-hidden="true"><li><a class="jk-glied" href="trauringe.html" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-trauringe"/></svg><span class="jk-wort">Trauringe</span></a></li><li><a class="jk-glied" href="verlobungsringe.html" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-verlobung"/></svg><span class="jk-wort">Verlobungsringe</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ketten"/></svg><span class="jk-wort">Ketten</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-ohrringe"/></svg><span class="jk-wort">Ohrringe</span></a></li><li><a class="jk-glied" href="#collections" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-armband"/></svg><span class="jk-wort">Armbänder</span></a></li><li><a class="jk-glied" href="#anfrage" tabindex="-1"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-beratung"/></svg><span class="jk-wort">Persönliche Beratung</span></a></li></ul></div></nav>
 
   <!-- ═══════════════════════════════════
        KOLLEKTIONEN
@@ -1999,10 +2025,10 @@
         <div class="gold-bar reveal d2" role="presentation"></div>
       </div>
 
-      <!-- Foto-Derivate aus Originalaufnahmen von Damla, KI-retuschiert. -->
+      <!-- Aufnahmen aus dem Laden, siehe MEMORY.md (Ladenfotos). -->
       <div class="collections-grid">
         <figure class="collection-card reveal-img">
-          <img src="assets/damla-bilder-v2/07-kollektion-schmuck.webp" srcset="assets/damla-bilder-v2/07-kollektion-schmuck-640.webp 640w, assets/damla-bilder-v2/07-kollektion-schmuck.webp 1122w" sizes="(max-width: 760px) 90vw, (max-width: 1100px) 42vw, 480px" alt="Goldene Halskette mit ovalem Anhänger und zwei Creolen" width="1122" height="1402" loading="lazy" decoding="async">
+          <img src="assets/ladenfotos/schmuck-schaufenster.webp" srcset="assets/ladenfotos/schmuck-schaufenster-640.webp 640w, assets/ladenfotos/schmuck-schaufenster.webp 1120w" sizes="(max-width: 760px) 90vw, (max-width: 1100px) 42vw, 480px" alt="Goldketten und Colliers im Schaufenster von Juwelier Damla" width="1120" height="1400" loading="lazy" decoding="async">
           <figcaption>
             <strong>Schmuck</strong>
             <span>Fein, hochwertig, zeitlos</span>
@@ -2012,7 +2038,7 @@
 
         <figure class="collection-card collection-card--gross reveal-img d1">
           <a href="trauringe.html">
-            <img src="assets/damla-bilder-v2/08-kollektion-trauringe.webp" srcset="assets/damla-bilder-v2/08-kollektion-trauringe-640.webp 640w, assets/damla-bilder-v2/08-kollektion-trauringe.webp 1122w" sizes="(max-width: 760px) 90vw, (max-width: 1100px) 42vw, 480px" alt="Zwei schlichte goldene Trauringe auf heller Unterlage" width="1122" height="1402" loading="lazy" decoding="async">
+            <img src="assets/ladenfotos/trauringe-paar.webp" srcset="assets/ladenfotos/trauringe-paar-640.webp 640w, assets/ladenfotos/trauringe-paar.webp 1120w" sizes="(max-width: 760px) 90vw, (max-width: 1100px) 42vw, 480px" alt="Zwei goldene Trauringe auf Samthaltern" width="1120" height="1400" loading="lazy" decoding="async">
             <figcaption>
               <strong>Trauringe</strong>
               <span>Für das wichtigste Versprechen</span>
@@ -2023,7 +2049,7 @@
 
         <figure class="collection-card reveal-img d2">
           <a href="verlobungsringe.html">
-            <img src="assets/damla-bilder-v2/09-kollektion-verlobungsringe.webp" srcset="assets/damla-bilder-v2/09-kollektion-verlobungsringe-640.webp 640w, assets/damla-bilder-v2/09-kollektion-verlobungsringe.webp 1122w" sizes="(max-width: 760px) 90vw, (max-width: 1100px) 42vw, 480px" alt="Goldener Solitärring mit rechteckigem Stein auf heller Unterlage" width="1122" height="1402" loading="lazy" decoding="async">
+            <img src="assets/ladenfotos/verlobung-oval.webp" srcset="assets/ladenfotos/verlobung-oval-640.webp 640w, assets/ladenfotos/verlobung-oval.webp 1120w" sizes="(max-width: 760px) 90vw, (max-width: 1100px) 42vw, 480px" alt="Verlobungsring mit ovalem Stein auf einem hellen Samthalter" width="1120" height="1400" loading="lazy" decoding="async">
             <figcaption>
               <strong>Verlobungsringe</strong>
               <span>Für die Frage, die alles ändert</span>
@@ -2131,11 +2157,11 @@
           <figcaption>Ein Blick in unsere Auslage</figcaption>
         </figure>
         <figure class="gallery-card gallery-card--tall reveal-img d1">
-          <img src="assets/editorial/display.webp" srcset="assets/editorial/display-640.webp 640w, assets/editorial/display.webp 1122w" sizes="(max-width:760px) 90vw, 45vw" alt="Schaufenster von Juwelier Damla mit Goldketten, Armbändern und Colliers" width="1122" height="1402" loading="lazy">
+          <img src="assets/ladenfotos/schaufenster.webp" srcset="assets/ladenfotos/schaufenster-640.webp 640w, assets/ladenfotos/schaufenster.webp 900w" sizes="(max-width:760px) 90vw, 45vw" alt="Schaufenster von Juwelier Damla mit Goldketten, Armbändern und Colliers" width="900" height="1125" loading="lazy">
           <figcaption>Unser Schaufenster</figcaption>
         </figure>
         <figure class="gallery-card gallery-card--wide reveal-img d2">
-          <img src="assets/editorial/storefront.webp" srcset="assets/editorial/storefront-640.webp 640w, assets/editorial/storefront.webp 1386w" sizes="90vw" alt="Außenansicht von Juwelier Damla in der Wellritzstraße 3 in Wiesbaden" width="1386" height="1135" loading="lazy">
+          <img src="assets/ladenfotos/aussenansicht.webp" srcset="assets/ladenfotos/aussenansicht-640.webp 640w, assets/ladenfotos/aussenansicht.webp 1200w" sizes="90vw" alt="Außenansicht von Juwelier Damla in der Wellritzstraße 3 in Wiesbaden" width="1200" height="984" loading="lazy">
           <figcaption>Wellritzstraße 3, Wiesbaden</figcaption>
         </figure>
       </div>
@@ -2209,20 +2235,10 @@
   </section>
 
   <!-- Editorial-Laufband -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee__track">
-      <span>Wellritzstraße 3</span><span class="diamond">◆</span>
-      <span>Wiesbaden</span><span class="diamond">◆</span>
-      <span>Mo – Sa geöffnet</span><span class="diamond">◆</span>
-      <span>4,6 von 5 Sternen</span><span class="diamond">◆</span>
-      <span>145 Google-Rezensionen</span><span class="diamond">◆</span>
-      <span>Wellritzstraße 3</span><span class="diamond">◆</span>
-      <span>Wiesbaden</span><span class="diamond">◆</span>
-      <span>Mo – Sa geöffnet</span><span class="diamond">◆</span>
-      <span>4,6 von 5 Sternen</span><span class="diamond">◆</span>
-      <span>145 Google-Rezensionen</span><span class="diamond">◆</span>
-    </div>
-  </div>
+  <div class="jk-band" aria-label="Auf einen Blick" role="group" style="--jk-dauer:58s"><div class="jk-lauf"><ul class="jk-satz"><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-haus"/></svg><span class="jk-wort">Wellritzstraße 3</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-lilie"/></svg><span class="jk-wort">Wiesbaden</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-uhr"/></svg><span class="jk-wort">Mo – Sa geöffnet</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stern"/></svg><span class="jk-wort">4,6 von 5 Sternen</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stimmen"/></svg><span class="jk-wort">145 Google-Rezensionen</span></span></li></ul>
+      <ul class="jk-satz" aria-hidden="true"><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-haus"/></svg><span class="jk-wort">Wellritzstraße 3</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-lilie"/></svg><span class="jk-wort">Wiesbaden</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-uhr"/></svg><span class="jk-wort">Mo – Sa geöffnet</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stern"/></svg><span class="jk-wort">4,6 von 5 Sternen</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stimmen"/></svg><span class="jk-wort">145 Google-Rezensionen</span></span></li></ul>
+      <ul class="jk-satz" aria-hidden="true"><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-haus"/></svg><span class="jk-wort">Wellritzstraße 3</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-lilie"/></svg><span class="jk-wort">Wiesbaden</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-uhr"/></svg><span class="jk-wort">Mo – Sa geöffnet</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stern"/></svg><span class="jk-wort">4,6 von 5 Sternen</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stimmen"/></svg><span class="jk-wort">145 Google-Rezensionen</span></span></li></ul>
+      <ul class="jk-satz" aria-hidden="true"><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-haus"/></svg><span class="jk-wort">Wellritzstraße 3</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-lilie"/></svg><span class="jk-wort">Wiesbaden</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-uhr"/></svg><span class="jk-wort">Mo – Sa geöffnet</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stern"/></svg><span class="jk-wort">4,6 von 5 Sternen</span></span></li><li><span class="jk-glied"><svg class="jk-kette" aria-hidden="true"><use href="#jk-kette"/></svg><svg class="jk-motiv" aria-hidden="true"><use href="#jk-stimmen"/></svg><span class="jk-wort">145 Google-Rezensionen</span></span></li></ul></div></div>
 
   <!-- ═══════════════════════════════════
        ÖFFNUNGSZEITEN & KONTAKT
