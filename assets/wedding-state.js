@@ -1,4 +1,5 @@
 import {METALS,FINISHES,PRESETS,CUTS,QUALITIES,GROOVES,FONTS,ENGRAVINGS,EDGE_TYPES,ORIENTATIONS,defaults,initialState,clone,number} from './wedding-catalog.js?v=4';
+import {MAX_RINGS,TYPES,MEMOIRE,memoireWidths,pairIndices} from './wedding-types.js?v=4';
 const read=async name=>{const response=await fetch(new URL(name,import.meta.url));if(!response.ok)throw new Error('Auswahldaten fehlen: '+name);return response.json();};
 export const [OPTIONS,PROFILES,DIMENSIONS]=await Promise.all([read('wedding-options.json?v=3'),read('wedding-profiles.json?v=3'),read('wedding-dimensions.json?v=3')]);
 export let STONE_DATA={presets:{},size_catalogs:{brilliant:OPTIONS.sizes}};
@@ -6,8 +7,8 @@ try{STONE_DATA=await read('wedding-stones.json?v=3');}catch(error){console.warn(
 export const nearest=(values,value)=>values.reduce((best,n)=>Math.abs(n-value)<Math.abs(best-value)?n:best,values[0]);
 const known=(map,value,fallback)=>Object.hasOwn(map,value)?value:fallback;
 export const dimensionRow=k=>DIMENSIONS[k.profile].find(r=>Math.abs(r.width-k.width)<.001)||DIMENSIONS[k.profile][0];
-export const widths=k=>[...new Set(DIMENSIONS[k.profile].map(r=>r.width))].sort((a,b)=>a-b);
-export const heights=k=>dimensionRow(k).heights;
+export const widths=k=>k.type==='memoire'?memoireWidths:[...new Set(DIMENSIONS[k.profile].map(r=>r.width))].sort((a,b)=>a-b);
+export const heights=k=>k.type==='memoire'?[MEMOIRE.heights[k.width]]:dimensionRow(k).heights;
 export const memoireBandWidth=k=>Math.min(k.width-.6,(stoneSize(k).width||1.7)+(k.stone.preset==='memoire2'?.3:.4));
 export function effectiveDivision(k){if(k.stone?.preset?.startsWith('memoire')){const band=memoireBandWidth(k);return{id:'memoire',type:'vertical',rates:k.stone.bothSides&&2*band<k.width-.3?[band,k.width-2*band,band]:[k.width-band,band]};}return OPTIONS.divisions.find(d=>d.id===(k.division==='none'?k.surfaceDivision:k.division))||OPTIONS.divisions[0];}
 export const colorDivision=k=>OPTIONS.divisions.find(d=>d.id===k.division)||OPTIONS.divisions[0];
@@ -28,13 +29,17 @@ export function observation(k){
 export function stoneOptions(k,key){
  const o=observation(k)?.options[key];return Array.isArray(o)?o.filter(x=>x.selectable!==false):o;
 }
-export function cuts(k){const o=stoneOptions(k,'cut');return o?.length?o.map(x=>x.id):['brilliant'];}
+// A raised main stone between side stones follows the rules of the plain raised setting.
+const raisedStone=k=>k.stone.preset==='combined'&&k.stone.setting==='top'?{...k,stone:{...k.stone,preset:'top'}}:k;
+export function cuts(k){if(k.type==='memoire')return['brilliant'];k=raisedStone(k);const o=stoneOptions(k,'cut');return o?.length?o.map(x=>x.id):['brilliant'];}
 export function sizes(k,secondary=false){
+ if(k.type==='memoire')return MEMOIRE.sizes[k.width][k.stone.preset].map(id=>OPTIONS.sizes.find(x=>x.id===id));
+ if(!secondary)k=raisedStone(k);
  const cut=secondary?'brilliant':k.stone.cut;
  const list=STONE_DATA.size_catalogs[cut]||OPTIONS.sizes;
  const set=k.stone.preset;
- const raised=set==='top'||set==='clamping-open'||(set==='combined'&&k.stone.setting==='top');
- const maxWidth=raised?10:set.startsWith('side-')?k.height-.3:k.width-.65;
+ const raised=!secondary&&(set==='top'||set==='clamping-open');
+ const maxWidth=raised?10:set.startsWith('side-')?k.height-.3:k.width-(secondary?.5:.65);
  const maxDepth=raised?10:(k.height-.24)/.55;
  const quality=secondary?k.stone.secondaryQuality:k.stone.quality;
  const o=observation(k),values=o?.options[secondary?'secondarySize':'size'];
@@ -48,13 +53,13 @@ export function sizes(k,secondary=false){
 }
 export function stoneSize(k,secondary=false){const list=STONE_DATA.size_catalogs[secondary?'brilliant':k.stone.cut]||OPTIONS.sizes;return list.find(x=>x.id===k.stone[secondary?'secondarySize':'size'])||list[0];}
 export function maxQuantity(k,secondary=false){
- const size=stoneSize(k,secondary);const spacing=size.width+.2;
+ const size=stoneSize(k,secondary);if(k.type==='memoire')return Math.max(1,Math.floor((k.size+2*Math.PI*k.height)/(size.width+MEMOIRE.space[k.stone.preset])));const spacing=size.width+.2;
  if(k.stone.preset==='cross-channel')return Math.max(1,Math.floor((k.width-.5)/spacing));
  if(['top','clamping-open','combined'].includes(k.stone.preset)&&!secondary)return 1;
  const key=k.stone.preset.startsWith('memoire')?'memoireQuantity':secondary?'secondaryQuantity':'quantity',observed=stoneOptions(k,key);const full=Array.isArray(observed)?observed.find(x=>x.id==='ringDependent100'):null;if(full?.count){const context=observation(k);const observedSize=(STONE_DATA.size_catalogs[secondary?'brilliant':k.stone.cut]||OPTIONS.sizes).find(x=>x.id===context.selection[secondary?'secondarySize':'size']);if(observedSize&&Math.abs(observedSize.width-size.width)<.01)return Math.max(1,Math.floor(full.count*k.size/context.configuration.size));}
  return Math.max(1,Math.floor(k.size/spacing));
 }
-export function maxRows(k){return k.stone.preset==='section'?Math.max(1,Math.min(3,Math.floor((k.width-.4)/(stoneSize(k).width+.1)))):k.stone.preset==='cross-channel'?2:1;}
+export function maxRows(k){return k.type==='memoire'?1:k.stone.preset==='section'?Math.max(1,Math.min(3,Math.floor((k.width-.4)/(stoneSize(k).width+.1)))):k.stone.preset==='cross-channel'?2:1;}
 export function count(k,secondary=false){
  if(k.stone.preset==='none')return 0;
  if(k.stone.preset==='free')return k.stone.free.length;
@@ -72,7 +77,27 @@ export function grades(k,index){
  if(color==='platinum'&&effectiveDivision(k).rates.length===3&&used.some(m=>isGold(m.color)))result=result.filter(n=>n===600);
  return result;
 }
+// Stones on a wave sit on the wave line and can be moved along it.
+export const followsWave=k=>effectiveDivision(k).type==='wave'&&['bezel','section'].includes(k.stone.preset)&&['center','free'].includes(k.stone.orientation);
+export const waveReach=k=>Math.round((k.size+2*Math.PI*k.height)/2);
+function normalizeMemoire(input){
+ const width=nearest(memoireWidths,Number(input.width)||2),wanted=input.stone||{},k=normalizeProfile({...input,type:'profile',profile:'PB04',width,height:MEMOIRE.heights[width],division:'none',surfaceDivision:'none',separations:[],groove:{form:'none'},edge:{type:'none'},stone:{...wanted,preset:'none'}});
+ k.type='memoire';k.width=width;k.height=MEMOIRE.heights[width];
+ const s=k.stone;s.preset=known(MEMOIRE.presets,wanted.preset,'bezel');s.cut='brilliant';s.quality=known(QUALITIES,wanted.quality,'tw/vsi');s.size=wanted.size;
+ const list=sizes(k);if(!list.some(x=>x.id===s.size))s.size=list.at(-1).id;
+ s.rows=1;s.orientation='center';s.bothSides=false;s.spreading=s.preset==='bezel'?wanted.spreading||'together':'together';
+ s.quantity=s.preset==='bar'||wanted.quantity===undefined?'ringDependent100':['ringDependent33','ringDependent50','ringDependent100'].includes(wanted.quantity)?wanted.quantity:number(wanted.quantity,1,maxQuantity(k));
+ return k;
+}
+// When another cut or setting does not offer the chosen size, the nearest weight takes its place.
+const caratOf=id=>{for(const list of Object.values(STONE_DATA.size_catalogs)){const size=list.find(x=>x.id===id);if(size)return size.carat;}return 0;};
 export function normalizeRing(input){
+ const type=Object.hasOwn(TYPES,input?.type)?input.type:'profile',k=type==='memoire'?normalizeMemoire(input):normalizeProfile({...input,type});
+ k.name=String(input?.name||'').replace(/\s+/g,' ').slice(0,30);
+ k.stone.offset=followsWave(k)?number(input?.stone?.offset,-waveReach(k),waveReach(k),.5):0;
+ return k;
+}
+function normalizeProfile(input){
  const d=defaults(),k={...d,...input};
  k.profile=known(PROFILES,k.profile,'PB04');k.width=nearest(widths(k),Number(k.width)||3.5);k.height=nearest(heights(k),Number(k.height)||1.2);k.size=number(k.size,45,75,.5);
  k.division=OPTIONS.divisions.some(d=>d.id===k.division)&&availableDivisions(k).includes(k.division)?k.division:'none';
@@ -86,8 +111,8 @@ export function normalizeRing(input){
  if(!availablePresets(k).includes(k.stone.preset))k.stone.preset='none';
  k.stone.cut=known(CUTS,k.stone.cut,'brilliant');if(!cuts(k).includes(k.stone.cut))k.stone.cut=cuts(k)[0];
  k.stone.quality=known(QUALITIES,k.stone.quality,'tw/vsi');k.stone.secondaryQuality=known(QUALITIES,k.stone.secondaryQuality,'tw/vsi');
- for(const secondary of [false,true]){const field=secondary?'secondarySize':'size',list=sizes(k,secondary);if(!list.some(x=>x.id===k.stone[field]))k.stone[field]=list.at(-1)?.id||'brilliant-50-0';}
- k.stone.orientation=known(ORIENTATIONS,k.stone.orientation,'center');k.stone.position=number(k.stone.position,-k.width/2+.6,k.width/2-.6,.01);k.stone.offset=number(k.stone.offset,0,360,1);
+ for(const secondary of [false,true]){const field=secondary?'secondarySize':'size',list=sizes(k,secondary);if(!list.some(x=>x.id===k.stone[field])){const had=caratOf(k.stone[field]);k.stone[field]=(had?list.reduce((best,x)=>Math.abs(x.carat-had)<Math.abs(best.carat-had)?x:best,list[0]):list.at(-1))?.id||'brilliant-50-0';}}
+ k.stone.orientation=known(ORIENTATIONS,k.stone.orientation,'center');k.stone.position=number(k.stone.position,-k.width/2+.6,k.width/2-.6,.01);
  k.stone.bothSides=k.stone.preset.startsWith('memoire')&&!!k.stone.bothSides&&memoireBandWidth(k)*2<k.width-.3;
  k.stone.rows=number(k.stone.rows,1,maxRows(k));
  for(const key of ['quantity','secondaryQuantity','memoireQuantity'])if(!['ringDependent33','ringDependent50','ringDependent100'].includes(k.stone[key]))k.stone[key]=number(k.stone[key],1,maxQuantity(k,key==='secondaryQuantity'));
@@ -110,7 +135,7 @@ export function normalizeRing(input){
  k.engraving.motifs=(Array.isArray(k.engraving.motifs)?k.engraving.motifs:[]).slice(0,80).map(o=>({kind:['heart','text','symbol','image'].includes(o.kind)?o.kind:'text',x:number(o.x,0,1000,.1),y:number(o.y,0,220,.1),scale:number(o.scale,.01,1.5,.001),rotation:number(o.rotation,-180,180),variant:number(o.variant,0,24),text:String(o.text||'').slice(0,100),font:known(FONTS,o.font,'arial'),align:['left','center','right'].includes(o.align)?o.align:'center',...(typeof o.image==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(o.image)&&o.image.length<250000?{image:o.image}:{})}));
  return k;
 }
-export function normalizeState(s){return{version:3,active:s.active===0||s.rings?.length===1?0:1,pair:!!s.pair&&s.rings?.length!==1,rings:(Array.isArray(s.rings)&&s.rings.length?s.rings:initialState().rings).slice(0,2).map(normalizeRing)};}
+export function normalizeState(s){const rings=(Array.isArray(s.rings)&&s.rings.length?s.rings:initialState().rings).slice(0,MAX_RINGS).map(normalizeRing),active=Number.isInteger(s.active)?Math.max(0,Math.min(rings.length-1,s.active)):Math.min(1,rings.length-1);return{version:3,active,pair:!!s.pair&&pairIndices(rings).length===2,rings};}
 export function encode(state){const raw=new TextEncoder().encode(JSON.stringify(state));let str='';for(const x of raw)str+=String.fromCharCode(x);return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 
 export function decodeLegacy(text){

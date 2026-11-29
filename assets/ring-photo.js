@@ -277,12 +277,14 @@ export class RingPhoto {
   this.display.uniforms.background.value.set((background >> 16 & 255) / 255, (background >> 8 & 255) / 255, (background & 255) / 255);
   this.bright = passMaterial(bloomShader, {map: null, texel: new THREE.Vector2(), mode: 0, threshold: 1.3});
   this.setStudio(studio);
-  try {
-   this.worker = new Worker(new URL('./ring-bvh.js?v=20261129-photo1', import.meta.url), {type: 'module'});
-   this.worker.onmessage = e => this.receive(e.data); this.worker.onerror = e => { console.warn('Fotomodus:', e.message); this.supported = false; };
-  } catch { this.supported = false; return; }
+  try { this.startWorker(); } catch { this.supported = false; return; }
   this.quad.material = this.trace;
   renderer.compileAsync(this.scene, this.camera).then(() => { this.ready = true; }, error => { console.warn('Fotomodus:', error); this.supported = false; });
+ }
+ startWorker() {
+  this.worker?.terminate(); this.building = false;
+  this.worker = new Worker(new URL('./ring-bvh.js?v=20261129-photo1', import.meta.url), {type: 'module'});
+  this.worker.onmessage = e => { this.building = false; this.receive(e.data); }; this.worker.onerror = e => { console.warn('Fotomodus:', e.message); this.supported = false; };
  }
  setStudio(studio) {
   const u = this.trace.uniforms; u.envMetal.value = studio.sharp; u.envGem.value = studio.diamond;
@@ -341,6 +343,8 @@ export class RingPhoto {
    }
   }
   this.pending = {table, finishes, reliefs, floorY, centre: new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3())};
+  // A build that is still running belongs to an outdated design: drop it instead of queueing behind it.
+  if (this.building) this.startWorker(); this.building = true;
   this.worker.postMessage({id: this.generation, positions, normals, uvs, materials, gems: Uint8Array.from(table, m => m.A[3] === 2 ? 1 : 0)}, [positions.buffer, normals.buffer, uvs.buffer, materials.buffer]);
  }
  // Pack normal (rg), roughness (b) and alpha (a) of the finish or engraving canvases into one array texture.

@@ -11,9 +11,12 @@ import {engravingMaps,engravedMetal,faceInward} from './engraving.js?v=20261129-
 import {RingPhoto} from './ring-photo.js?v=20261129-photo1';
 import {ContactShadows} from './contact-shadow.js?v=20261129-photo1';
 import {METALS,GEM_COLORS,FONTS,engravingFont,clone} from './wedding-catalog.js?v=4';
-import {effectiveDivision,stoneSize,count,OPTIONS,STONE_DATA,PROFILES} from './wedding-state.js?v=4';
-const STAMPS=new Map(),SPIN=[-.1,-.42];
+import {effectiveDivision,stoneSize,count,followsWave,OPTIONS,STONE_DATA,PROFILES} from './wedding-state.js?v=4';
+import {MAX_RINGS,MEMOIRE} from './wedding-types.js?v=4';
+const STAMPS=new Map(),SPIN=[-.1,-.42,-.42,-.42],TURN=[1.06,1.40,1.56,1.67];
 const PHOTO_FADE=[14,90];
+// Cutting resolution in mm. The slim additional rings need less, which keeps a design with four rings quick.
+const fineness=k=>k.type==='profile'?.045:.068;
 const TAU=Math.PI*2,up=new THREE.Vector3(0,1,0),FRAME_MARGIN=1.01;
 
 const fontStyle=engravingFont;
@@ -56,15 +59,16 @@ export class WeddingViewer{
  }
  update(state,fit=false){if(!this.ready)return;this.pending={state:clone(state),fit};if(this.updateRequested)return;this.updateRequested=true;requestAnimationFrame(()=>{this.updateRequested=false;const next=this.pending;this.build(next.state,next.fit);});}
  build(state,fit){
-  for(let i=0;i<2;i++){
-   const k=state.rings[i],signature=JSON.stringify(k);if(this.signatures[i]===signature)continue;
+  for(let i=0;i<MAX_RINGS;i++){
+   const k=state.rings[i],signature=k&&JSON.stringify({...k,name:''});if(this.signatures[i]===signature)continue;
    if(this.rings[i]){this.group.remove(this.rings[i]);dispose(this.rings[i]);this.rings[i]=null;}
    this.signatures[i]=signature;
    if(!k)continue;const ring=this.makeRing(k,i);this.rings[i]=ring;this.group.add(ring);
    ring.quaternion.copy(this.poseFor(i));ring.userData.basePose=ring.quaternion.clone();
   }
   this.state=state;
-  for(let i=0;i<state.rings.length;i++){const ring=this.rings[i];ring.quaternion.copy(ring.userData.basePose);ring.position.set(0,0,0);ring.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(ring,true),sign=state.rings.length===1?0:i===0?-1:1;const x=sign*((bounds.max.x-bounds.min.x)/2-.25),z=i===0?-1.2:1.8;ring.position.set(x,-bounds.min.y,z);ring.updateMatrixWorld(true);}
+  // Stand the rings side by side from left to right; the pair overlaps slightly in depth.
+  let edge=0;for(let i=0;i<state.rings.length;i++){const ring=this.rings[i];ring.quaternion.copy(ring.userData.basePose);ring.position.set(0,0,0);ring.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(ring,true),half=(bounds.max.x-bounds.min.x)/2,x=state.rings.length===1?0:i===0?-half+.25:edge+half;edge=i===0?-.25:x+half+1.2;ring.position.set(x,-bounds.min.y,i===0?-1.2:i===1?1.8:2.4);ring.updateMatrixWorld(true);}
   const bounce=new THREE.Color(0,0,0),worn=state.rings.filter(Boolean);for(const k of worn)bounce.add(metalColor(k.metals[0]).multiplyScalar(1/worn.length));this.contact.setBounce(bounce);
   this.contact.fit(new THREE.Box3().setFromObject(this.group,true),0);this.contactDirty=true;
   this.photo?.invalidate();this.fit(fit||!this.hasFrame);this.dirty=true;
@@ -93,7 +97,7 @@ export class WeddingViewer{
   if(!isTension(k)&&(k.groove.quantity||k.edge.type!=='none'||k.separations.some(Boolean)||channels.length||seats.length)){
    // Resample the Blender section at machining boundaries before applying cuts.
    const source=this.contours.get(k.profile),rows=[];
-   for(let i=0;i<source.length;i++){const a=source[i],b=source[(i+1)%source.length],length=Math.hypot((b[0]-a[0])*k.width/4.5,(b[1]-a[1])*k.height/1.7),n=Math.max(1,Math.ceil(length/.045));for(let j=0;j<n;j++){const t=j/n;rows.push(new THREE.Vector2(k.size/TAU+(a[1]+(b[1]-a[1])*t-9)*k.height/1.7,(a[0]+(b[0]-a[0])*t)*k.width/4.5));}}
+   for(let i=0;i<source.length;i++){const a=source[i],b=source[(i+1)%source.length],length=Math.hypot((b[0]-a[0])*k.width/4.5,(b[1]-a[1])*k.height/1.7),n=Math.max(1,Math.ceil(length/fineness(k)));for(let j=0;j<n;j++){const t=j/n;rows.push(new THREE.Vector2(k.size/TAU+(a[1]+(b[1]-a[1])*t-9)*k.height/1.7,(a[0]+(b[0]-a[0])*t)*k.width/4.5));}}
    rows.push(rows[0].clone());geo.dispose();geo=adaptiveLathe(rows,this.lathePhis(k,plan));
    const pos=geo.attributes.position,norm=geo.attributes.normal;
    for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),r=Math.hypot(x,z),radial=(norm.getX(i)*x+norm.getZ(i)*z)/r;if(radial<.12)continue;const depth=this.grooveDepth(k,y,Math.atan2(z,x));pos.setXYZ(i,x*(r-depth)/r,y,z*(r-depth)/r);}
@@ -124,7 +128,7 @@ export class WeddingViewer{
   if(!raw.length)return Array.from({length:base+1},(_,i)=>i/base*TAU);
   // Merge overlapping seats (rows, both-sided memoire) so shared arcs are sampled once.
   raw.sort((a,b)=>a[0]-b[0]);const intervals=[raw[0].slice()];for(const [a,b] of raw.slice(1)){const last=intervals.at(-1);if(a<=last[1])last[1]=Math.max(last[1],b);else intervals.push([a,b]);}
-  const length=intervals.reduce((sum,[a,b])=>sum+(b-a)*r,0),step=Math.max(.045,length/512)/r,phis=[];
+  const length=intervals.reduce((sum,[a,b])=>sum+(b-a)*r,0),fine=fineness(k),step=Math.max(fine,length/(512*.045/fine))/r,phis=[];
   for(let i=0;i<=base;i++)phis.push(i/base*TAU);
   for(const [a,b] of intervals)for(let t=a;t<=b;t+=step){const phi=((t%TAU)+TAU)%TAU;if(phi>1e-6&&phi<TAU-1e-6)phis.push(phi);}
   phis.sort((a,b)=>a-b);const out=[0];for(const phi of phis)if(phi-out.at(-1)>step*.45)out.push(phi);if(TAU-out.at(-1)<step*.45)out.pop();out.push(TAU);return out;
@@ -151,7 +155,7 @@ export class WeddingViewer{
   const addSet=(secondary=false)=>{
    const size=stoneSize(k,secondary),quality=secondary?s.secondaryQuality:s.quality,preset=secondary?s.secondarySetting:s.preset,cut=secondary?'brilliant':s.cut,rows=secondary?1:s.rows;
    let total=count(k,secondary)/(s.bothSides?2:1),n=Math.max(1,Math.round(total/rows));if(s.preset==='combined'&&!secondary)n=1;
-   const ri=k.size/TAU+k.height,spacing=size.width+.2;
+   const ri=k.size/TAU+k.height,spacing=size.width+(k.type==='memoire'?MEMOIRE.space[preset]:.2);
    let delta=spacing/ri,start=-.25-(n-1)*delta/2;
    const quantity=secondary?s.secondaryQuantity:s.preset.startsWith('memoire')?s.memoireQuantity:s.quantity;
    if(quantity==='ringDependent100'){delta=TAU/n;start=-.25;}
@@ -164,7 +168,8 @@ export class WeddingViewer{
     let phi=start+i*delta,yPos=y+(row-(rows-1)/2)*(size.width+.22);
     if(s.preset==='cross-channel'){phi=-.25+(row-(rows-1)/2)*spacing/ri;yPos=(i-(n-1)/2)*spacing;}
     if(secondary&&s.preset==='combined'){const side=i%2===0?-1:1,offset=(Math.floor(i/2)+1)*spacing+stoneSize(k).width*.55;phi=-.25+side*offset/ri;}
-    list.push({phi:phi+s.offset/180*Math.PI,y:yPos,size,quality,cut,preset,side:s.preset.startsWith('side-'),sideSign:s.orientation==='right'?1:-1});
+    if(followsWave(k)){phi+=s.offset/ri;yPos=Math.max(-k.width/2+margin,Math.min(k.width/2-margin,yPos+this.waveOffset(k,phi)));}
+    list.push({phi,y:yPos,size,quality,cut,preset,side:s.preset.startsWith('side-'),sideSign:s.orientation==='right'?1:-1});
     if(s.bothSides&&s.preset.startsWith('memoire'))list.push({...list.at(-1),y:-yPos,side:false});
    }
   };
@@ -184,7 +189,7 @@ export class WeddingViewer{
   else if(p.preset.includes('section')||p.preset.startsWith('memoire')){
    const n=p.preset==='memoire2'?2:4;
    for(let i=0;i<n;i++){const a=p.preset==='memoire2'?Math.PI*i:p.preset==='memoire4'?[.48,-.48,Math.PI+.48,Math.PI-.48][i]:TAU*i/n+Math.PI/4,bead=new THREE.Mesh(p.preset==='memoire2'?new THREE.CapsuleGeometry(r*.065,r*.9,6,12):new THREE.SphereGeometry(r*.12,24,16),metal);if(p.preset==='memoire2')bead.rotation.x=Math.PI/2;bead.position.set(Math.cos(a)*r*.97,r*.03,Math.sin(a)*r*.9);setting.add(bead);}
-  }else if(!p.preset.includes('channel')&&!tension){
+  }else if(!p.preset.includes('channel')&&p.preset!=='bar'&&!tension){
    if(p.cut==='brilliant'||p.cut==='oval'){const rim=new THREE.Mesh(flushRim(r),metal);if(p.cut==='oval')rim.scale.z=(p.size.height3d||p.size.height)/(p.size.width3d||p.size.width);setting.add(rim);}
    else{for(let i=0;i<4;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(r*2.05,r*.065,r*.065),metal);bar.rotation.y=i*Math.PI/2;bar.position.set(i%2?r*(i===1?1:-1):0,0,i%2?0:r*(i===0?1:-1));setting.add(bar);}}
   }
@@ -223,7 +228,7 @@ export class WeddingViewer{
   const at=new THREE.Vector3(index?.2:.49,index?.05:-.12,-.87).applyQuaternion(this.poseFor(index).invert()),centre=Math.atan2(at.x,at.z);
   const mesh=new THREE.Mesh(faceInward(new THREE.LatheGeometry(rows,256,centre-Math.PI*.8,Math.PI*1.6)),material);mesh.onBeforeRender=()=>syncRingOptics(mesh);return mesh;
  }
- poseFor(i){const ring=new THREE.Object3D();ring.rotation.set(Math.PI/2,0,0);ring.rotateY(Math.PI+SPIN[i]);ring.rotateOnWorldAxis(new THREE.Vector3(0,1,0),i===0?1.06:1.40);ring.rotateOnWorldAxis(new THREE.Vector3(0,0,1),i===0?-.14:-.03);return ring.quaternion.clone();}
+ poseFor(i){const ring=new THREE.Object3D();ring.rotation.set(Math.PI/2,0,0);ring.rotateY(Math.PI+SPIN[i]);ring.rotateOnWorldAxis(new THREE.Vector3(0,1,0),TURN[i]);ring.rotateOnWorldAxis(new THREE.Vector3(0,0,1),i===0?-.14:-.03);return ring.quaternion.clone();}
  // A restored WebGL context is empty: three re-uploads meshes and textures itself, but rendered
  // environments are lost, so the studio is rendered again and the rings are rebuilt (old GPU
  // objects belong to the lost context and are dropped, not disposed).

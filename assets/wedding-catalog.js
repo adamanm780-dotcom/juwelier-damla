@@ -28,6 +28,9 @@ export const CUTS={brilliant:'Brillant',princess:'Princess',cushion:'Cushion',ra
 export const QUALITIES={
  'tw/if':'Diamant TW / IF','tw/vsi':'Diamant TW / VSI',black:'Schwarz',blue:'Blau',green:'Grün',yellow:'Gelb',brown:'Braun',rubin:'Rubin',saphir:'Saphir','lab-grown/F/VS':'Lab Grown F / VS'
 };
+// Groups shown as "Art der Steine"; the first quality of a group is its default.
+export const STONE_ORIGINS={natural:{label:'Natürliche Diamanten',qualities:['tw/vsi','tw/if']},colored:{label:'Farbedelsteine',qualities:['black','blue','green','yellow','brown','rubin','saphir']},lab:{label:'Lab Grown',qualities:['lab-grown/F/VS']}};
+export const originOf=quality=>Object.keys(STONE_ORIGINS).find(id=>STONE_ORIGINS[id].qualities.includes(quality))||'natural';
 export const GEM_COLORS={black:0x191a21,blue:0x579de2,green:0x45a474,yellow:0xffd159,brown:0xa97148,rubin:0xc32a4a,saphir:0x244daa};
 export const GROOVES={
  none:{label:'Ohne Fuge',widths:[]},'v-groove-60':{label:'V-Fuge 60°',widths:[.3,.65,1]},
@@ -58,7 +61,7 @@ export const mm=v=>Number(v).toLocaleString('de-DE',{maximumFractionDigits:2})+'
 export const label=(map,id)=>map[id]?.label||map[id]||id;
 export const divisionLabel=d=>d.id==='memoire'?'Kranzaufteilung · '+d.rates.map(mm).join(' / '):d.id==='none'?'Einfarbig':(d.type==='wave'?'Welle ':d.type==='diagonal'?'Diagonal ':d.type==='horizontal'?'Innen / außen ':'')+d.rates.join(' : ');
 export const defaults=()=>({
- profile:'PB04',width:3.5,height:1.2,size:54,division:'none',surfaceDivision:'none',cycles:2,
+ type:'profile',name:'',profile:'PB04',width:3.5,height:1.2,size:54,division:'none',surfaceDivision:'none',cycles:2,
  metals:[{color:'yellow',grade:585,finish:'polished'},{color:'white',grade:585,finish:'polished'},{color:'red',grade:585,finish:'polished'}],
  stone:{preset:'none',cut:'brilliant',quality:'tw/vsi',size:'brilliant-100-0',quantity:1,memoireQuantity:'ringDependent50',rows:1,orientation:'center',position:0,spreading:'together',offset:0,secondaryQuality:'tw/vsi',secondarySize:'brilliant-100-0',secondaryQuantity:2,secondarySetting:'section',bothSides:false,mounting:'round4',mountingMetal:'585-white',setting:'rubbed',free:[]},
  groove:{form:'none',width:.3,quantity:0,positions:[0],surface:'polished',color:'none',angle:0},

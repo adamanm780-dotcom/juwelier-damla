@@ -8,7 +8,7 @@ export const isTension=k=>k.stone.preset==='clamping-open'||(k.stone.preset==='c
  * Use AFTER existing machining resample and BEFORE ring material grouping.
  * Replace the old clamping-open triangle skip entirely. */
 export function closedTensionGeometry(view,k,diameter){
- const ri=k.size/TAU,center=-.25+(k.stone.offset||0)/180*Math.PI;
+ const ri=k.size/TAU,center=-.25;
  const half=Math.asin(Math.min(.45,Math.max(.1,diameter*.94)/(2*(ri+k.height))));
  const start=center+half,end=center+TAU-half,segments=Math.max(96,Math.ceil((end-start)/TAU*384));
  const source=view.contours.get(k.profile),section=[];
@@ -52,13 +52,13 @@ export function closedTensionGeometry(view,k,diameter){
  * transverse and axial-face channels. Call with viewer.stonePlan(k).
  * Keys reflect observed renderer stonePlan fields, not reference assets. */
 export function stoneChannels(view,k,points){
- const channelPoints=points.filter(p=>p.preset.includes('channel'));
+ const channelPoints=points.filter(p=>p.preset.includes('channel')||p.preset==='bar');
  const groups=new Map(),ri=k.size/TAU;
- for(const p of channelPoints){const cross=p.preset==='cross-channel',key=cross?'cross:'+p.phi.toFixed(5):p.side?'side:'+p.sideSign:'outer:'+p.y.toFixed(4);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
+ for(const p of channelPoints){const cross=p.preset==='cross-channel'||p.preset==='bar',key=cross?'cross:'+p.phi.toFixed(5):p.side?'side:'+p.sideSign:'outer:'+p.y.toFixed(4);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
  return [...groups].map(([key,g])=>{
   const p=g[0],size=p.size.width,r=ri+k.height,angles=g.map(s=>s.phi),ys=g.map(s=>s.y),isCross=key.startsWith('cross'),side=key.startsWith('side'),full=!isCross&&k.stone.quantity==='ringDependent100';
-  const half=(size/2+.085),phiMid=(Math.min(...angles)+Math.max(...angles))/2;
-  return {side,full,sign:p.sideSign||-1,cross:isCross,phi:phiMid,phiHalf:full?Math.PI:(isCross?half/r:(Math.max(...angles)-Math.min(...angles))/2+half/r),y:isCross?(Math.min(...ys)+Math.max(...ys))/2:p.y,yHalf:isCross?(Math.max(...ys)-Math.min(...ys))/2+half:half,radial:ri+k.height*.52,radialHalf:half,depth:Math.min(side?k.width*.3:k.height*.64,size*.48+.035),radius:r};
+  const bar=p.preset==='bar',half=bar?size/2-.02:size/2+.085,phiMid=(Math.min(...angles)+Math.max(...angles))/2;
+  return {side,full,sign:p.sideSign||-1,cross:isCross,phi:phiMid,phiHalf:full?Math.PI:(isCross?half/r:(Math.max(...angles)-Math.min(...angles))/2+half/r),y:isCross?(Math.min(...ys)+Math.max(...ys))/2:p.y,yHalf:bar?k.width:isCross?(Math.max(...ys)-Math.min(...ys))/2+half:half,radial:ri+k.height*.52,radialHalf:half,depth:bar?Math.min(k.height*.48,size*.46):Math.min(side?k.width*.3:k.height*.64,size*.48+.035),radius:r};
  });
 }
 const ramp=(edge,fade=.055)=>Math.min(1,Math.max(0,edge/fade));
@@ -88,7 +88,7 @@ export function stoneFrame(phi,normal){
 /** Small modeled seats beneath flush and bead-set gems. Coordinates follow the
  * same stone plan as the optical meshes, including rotated square cuts. */
 export function stoneSeats(k,points){
- return points.filter(p=>!p.preset.includes('channel')&&p.preset!=='top'&&p.preset!=='clamping-open'&&!(p.preset==='combined'&&['top','tension'].includes(k.stone.setting))).map(p=>({
+ return points.filter(p=>!p.preset.includes('channel')&&p.preset!=='bar'&&p.preset!=='top'&&p.preset!=='clamping-open'&&!(p.preset==='combined'&&['top','tension'].includes(k.stone.setting))).map(p=>({
   ...p,hx:(p.size.width3d||p.size.width)*.5,hz:(p.size.height3d||p.size.height||p.size.width)*.5,
   angle:(p.size.rotation||0)*Math.PI/180,radial:k.size/TAU+k.height*.52,depth:Math.min(k.height*.60,(p.size.width3d||p.size.width)*.36)
  }));
