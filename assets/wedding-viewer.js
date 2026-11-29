@@ -243,7 +243,7 @@ export class WeddingViewer{
     ring.traverse(o=>{const p=o.isMesh&&o.geometry.attributes.position;if(!p)return;const stride=Math.max(1,Math.floor(p.count/5000));for(let k=0;k<p.count;k+=stride)points.push(v.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld).clone());});}
    ring.quaternion.copy(keep);ring.updateMatrixWorld(true);});
   // Room for the shadow in front of the rings.
-  const box=new THREE.Box3().setFromPoints(points);if(points.length)points.push(new THREE.Vector3(box.min.x,-.6,box.max.z-1),new THREE.Vector3(box.max.x,-.6,box.max.z-1));
+  const box=new THREE.Box3().setFromPoints(points),tall=box.max.y-box.min.y,floor=box.min.y-.027*tall,front=box.max.z-.045*tall;if(points.length)points.push(new THREE.Vector3(box.min.x,floor,front),new THREE.Vector3(box.max.x,floor,front));
   return points;
  }
  // Camera distance along dir at which every sampled point lies inside the frustum, with a margin.
@@ -254,12 +254,12 @@ export class WeddingViewer{
  }
  fit(force=false){
   if(!this.rings.some(Boolean))return;
-  const center=new THREE.Box3().setFromObject(this.group,true).getCenter(new THREE.Vector3());
+  const bounds=new THREE.Box3().setFromObject(this.group,true),center=bounds.getCenter(new THREE.Vector3());
   // Preserve the user's zoom relative to the fitted scene when its dimensions change.
   // Capture the offset before moving the target so re-centering cannot add a zoom.
   const offset=this.camera.position.clone().sub(this.controls.target),zoom=force||!this.fitDistance?1:THREE.MathUtils.clamp(offset.length()/this.fitDistance,.48,2.6);
   offset.normalize();this.framePointCache=this.framePoints();const distance=this.fitDistanceFor(offset,center);
-  this.fitDistance=distance;center.y-=.55;this.controls.target.copy(center);this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;
+  this.fitDistance=distance;center.y-=.025*(bounds.max.y-bounds.min.y);this.controls.target.copy(center);this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;
   this.camera.position.copy(center).addScaledVector(offset,distance*zoom);this.controls.update();
  }
  tick(time){
