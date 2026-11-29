@@ -46,3 +46,8 @@ Auftrag: 3D-Ringe in den Konfiguratoren „ultra realistisch“. Beide Konfigura
 - `shop.html#vitrine`: 19 echte Ringe aus dem Laden, Daten in `vitrine.json` (aus Etiketten-Fotos, Paket `Ringe_ImageGen_57_Bilder.zip`), Bilder `assets/vitrine/ring-NN-{a,b,c}[-s].webp` (a=frontal, b=links, c=rechts), Logik `assets/vitrine.js`.
 - Unsichere Werte (Ring 1 + 18 Mittelstein) bleiben weg; Handschriftlicher Preis geht IMMER vor Etikettpreis (User 25.10.). Nr. 10 = 2850, Nr. 19 = 2900 (Foto Z1-089, im ZIP falsch Ring 17 zugeordnet). Nr. 4/6/7 = Aufdruck 3408/3645/3786 € (vom User bestätigt). Ohne Preis: 11, 12.
 - Steinart bewusst neutral („Mittelstein"): Etiketten tragen LG-/LAB-/CVD-Hinweise → vermutlich Labordiamanten, vom Haus nicht bestätigt. Vor „Diamant"-Wording Kennzeichnung klären.
+
+## Ladenfotos und Laufband (29.11.2026)
+- Nutzer: Bildserie V2 (`assets/damla-bilder-v2/`) sieht zu stark nach KI aus. Ersetzt durch `assets/ladenfotos/` (17 Motive): iPhone-Fotos aus dem Laden vom 27.10. (Etiketten klassisch wegretuschiert, keine KI), Schaufenster und Fassade im Original, Ringauslagen und Trauringpaare aus `photos-20260928`. Letztere sind KI-retuschierte Fotos; von den Trauringen liegt kein unbearbeitetes Original vor.
+- Noch KI/Render: `assets/fassung/*`, vermutlich `vr-getragen-*`, Videobänder, `editorial/window-detail` (Original nur 382 px breit).
+- Laufband = Goldkette mit gezeichneten Anhängern, erzeugt von `laufband.py` (in `build-index.py` eingebunden). Vier Sätze, damit 3440 px gefüllt sind.

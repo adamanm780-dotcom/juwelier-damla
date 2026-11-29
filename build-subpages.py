@@ -591,21 +591,21 @@ vr_cards = '\n\n'.join("""        <article class="service-card reveal%s">
         </article>""" % ('' if i == 0 else ' d%d' % min(i, 3), icon, name, txt)
     for i, (name, icon, txt) in enumerate(VR_POINTS))
 
-# — Foto-Derivate aus echten Damla-Aufnahmen, KI-retuschiert —
+# — Handyfotos aus dem Laden, Etiketten klassisch wegretuschiert —
 # Editoriale Auswahl ohne Modell-, Material- oder Preiszuordnung.
 VR_MODELLE = [
-    ("damla-bilder-v2/13-verlobung-klare-formen.webp", 1122, 1402,
-     "Drei Solitärringe mit unterschiedlichen Steinformen",
+    ("ladenfotos/verlobung-pave.webp", 1120, 1400,
+     "Verlobungsring mit ovalem Stein und Steinreihe auf einem Samthalter im Laden",
      "Klare Formen",
-     "Runde und rechteckige Steinformen, feine Schienen und unterschiedliche Größen. "
-     "Ein Blick auf die Details unserer fotografierten Auswahl."),
-    ("damla-bilder-v2/14-verlobung-feine-unterschiede.webp", 1122, 1402,
-     "Zwei Solitärringe mit sichtbaren Krappenfassungen auf einer hellen Ringablage",
+     "Ein ovaler Stein, vier Krappen, eine feine Schiene. "
+     "Fotografiert bei uns im Laden."),
+    ("ladenfotos/verlobung-profil.webp", 1120, 1400,
+     "Verlobungsring von der Seite mit Blick auf Krappen und Steinkranz",
      "Feine Unterschiede",
      "Fassung, Steinform und Ringschiene prägen den Eindruck. "
-     "Nebeneinander werden die Unterschiede sichtbar."),
-    ("damla-bilder-v2/15-verlobung-auswaehlen.webp", 1122, 1402,
-     "Vier Solitärringe auf einem hellgrauen Beratungstablett",
+     "Aus der Nähe werden die Unterschiede sichtbar."),
+    ("ladenfotos/verlobung-auslage.webp", 1120, 1400,
+     "Verlobungsringe in der Auslage, nach Ringgrößen sortiert",
      "In Ruhe auswählen",
      "Manchmal entscheidet ein kleines Detail. "
      "Wir nehmen uns Zeit, gemeinsam mit Ihnen genauer hinzusehen."),
@@ -961,13 +961,13 @@ DELAYS = ['', ' d1', ' d2', '', ' d1', ' d2']
 # nicht wie sechs schwarze Kacheln wirken.
 # Die Bilder illustrieren nur die Ueberschrift daneben und sind damit
 # schmueckend — leeres alt, sonst liest der Screenreader alles doppelt.
-RP_BILDER = ['01-rhodinieren', '02-vergolden', '03-loetarbeiten',
-             '04-ringweite', '05-gravuren', '06-aufbereitung']
+RP_BILDER = ['service-rhodinieren', 'service-vergolden', 'service-loeten',
+             'service-ringweite', 'service-gravuren', 'service-aufbereitung']
 
 rp_cards = '\n\n'.join("""        <article class="service-card service-card--foto reveal%s">
-          <img class="rp-foto" src="assets/damla-bilder-v2/%s.webp" srcset="assets/damla-bilder-v2/%s-640.webp 640w, assets/damla-bilder-v2/%s.webp 1448w"
+          <img class="rp-foto" src="assets/ladenfotos/%s.webp" srcset="assets/ladenfotos/%s-640.webp 640w, assets/ladenfotos/%s.webp 1200w"
                sizes="(max-width: 760px) 90vw, (max-width: 1100px) 45vw, 400px" alt="" aria-hidden="true"
-               width="1448" height="1086" loading="lazy" decoding="async">
+               width="1200" height="900" loading="lazy" decoding="async">
           <div class="service-icon" aria-hidden="true">
             <svg viewBox="0 0 48 48">
               %s

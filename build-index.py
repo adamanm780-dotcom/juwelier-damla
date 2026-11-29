@@ -714,6 +714,10 @@ src = sub1(r'\n  <script>\n', '\n  <script>\n' + JS, src, 0, 'Script-Anfang')
 contact = io.open(os.path.join(DIR, 'contact.body.html'), encoding='utf-8').read()
 src = src.replace('  <section id="contact"', contact + '\n  <section id="contact"', 1)
 src = src.replace('</body>', '<script src="assets/contact-form.js" defer></script>\n</body>')
+# Laufband: Goldkette mit Anhaengern statt Textband
+import laufband
+src = laufband.einsetzen(src)
+
 io.open(OUT, 'w', encoding='utf-8').write(src)
 print('index.html gebaut: %.0f KB | Hero-Clips %d a %.1f s | Kasten-Frames %d'
       % (len(src.encode('utf-8')) / 1024.0, N_CLIPS, SLOT_MS / 1000.0, N_RING))

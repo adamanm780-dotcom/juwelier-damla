@@ -1183,39 +1183,77 @@
     .reveal-lines .tl__line:nth-child(2) > span { transition-delay: 0.14s; }
     .reveal-lines.in .tl__line > span { transform: translateY(0); }
 
+
     /* ═══════════════════════════════════════════
-       MARQUEE-BAND (Editorial-Laufband)
+       LAUFBAND: Goldkette mit Anhaengern (laufband.py)
     ═══════════════════════════════════════════ */
-    .marquee {
+    .jk-defs { position: absolute; }
+    .jk-band {
+      --jk-b: clamp(250px, 24vw, 400px);
       overflow: hidden;
-      padding: clamp(26px, 4vw, 46px) 0;
-      border-top: 1px solid var(--border-gold);
-      border-bottom: 1px solid var(--border-gold);
-      background: rgba(255, 254, 251, 0.6);
+      padding: clamp(20px, 2.4vw, 34px) 0 clamp(24px, 2.8vw, 40px);
+      background: linear-gradient(180deg, rgba(255,254,251,0.35), rgba(250,245,234,0.9) 55%, rgba(255,254,251,0.35));
     }
-    .marquee__track {
-      display: flex;
-      align-items: center;
-      gap: clamp(28px, 4vw, 56px);
-      width: max-content;
-      animation: marquee 36s linear infinite;
+    .jk-lauf { display: flex; width: max-content; animation: jk-lauf var(--jk-dauer, 60s) linear infinite; }
+    .jk-satz { display: flex; flex: none; margin: 0; padding: 0; list-style: none; }
+    .jk-glied {
+      position: relative;
+      display: block;
+      width: var(--jk-b);
+      padding-top: calc(var(--jk-b) * 0.43);
+      color: var(--ink);
+      text-align: center;
+      text-decoration: none;
     }
-    .marquee__track span {
+    .jk-kette {
+      position: absolute; left: 0; top: 0;
+      width: 100%; height: calc(var(--jk-b) * 0.28);
+      overflow: visible;
+    }
+    /* Die Oese greift ins tiefste Kettenglied: (12 + 62) / 400 der Breite. */
+    .jk-motiv {
+      position: absolute;
+      left: 50%;
+      top: calc(var(--jk-b) * 0.174);
+      width: calc(var(--jk-b) * 0.235);
+      height: calc(var(--jk-b) * 0.2526);
+      margin-left: calc(var(--jk-b) * -0.1175);
+      overflow: visible;
+      transform-origin: 50% 6%;
+      animation: jk-pendel 4.6s ease-in-out infinite alternate;
+    }
+    .jk-satz li:nth-child(2n) .jk-motiv { animation-duration: 5.4s; animation-delay: -2.1s; }
+    .jk-satz li:nth-child(3n) .jk-motiv { animation-duration: 6.1s; animation-delay: -3.7s; }
+    .jk-wort {
+      display: block;
+      padding: 0.5em 0.4em 0.2em;
       font-family: var(--font-serif);
       font-style: italic;
-      font-weight: 300;
-      font-size: clamp(1.5rem, 3.2vw, 2.4rem);
-      color: rgba(27, 25, 22, 0.22);
+      font-weight: 400;
+      font-size: clamp(1.25rem, 1.75vw, 1.75rem);
+      line-height: 1.15;
       white-space: nowrap;
+      transition: color 0.35s ease;
     }
-    .marquee__track .diamond {
-      font-style: normal;
-      font-size: clamp(0.7rem, 1.2vw, 0.95rem);
-      color: var(--gold);
-      opacity: 0.75;
+    a.jk-glied:hover .jk-wort, a.jk-glied:focus-visible .jk-wort { color: var(--gold-dark); }
+    a.jk-glied:focus-visible { outline: 1px solid var(--gold-dark); outline-offset: -4px; }
+    .jk-k, .jk-e, .jk-m, .jk-d, .jk-f, .jk-s {
+      fill: none; stroke: url(#jkGold); stroke-linejoin: round; stroke-linecap: round;
     }
-    @keyframes marquee {
-      to { transform: translateX(-50%); }
+    .jk-k { stroke: #B58B40; stroke-width: 1.5; }
+    .jk-e { stroke: #8F6B2E; stroke-width: 2.3; }
+    .jk-m { stroke-width: 2.3; }
+    .jk-d { stroke-width: 1; }
+    .jk-s { fill: url(#jkStein); stroke-width: 1.7; }
+    .jk-f { stroke-width: 0.8; opacity: 0.85; }
+    .jk-t { fill: #A07838; font: italic 500 40px 'Cormorant Garamond', Georgia, serif; text-anchor: middle; }
+    @media (hover: hover) { .jk-band:hover .jk-lauf { animation-play-state: paused; } }
+    .jk-band:focus-within .jk-lauf { animation-play-state: paused; }
+    @keyframes jk-lauf { to { transform: translate3d(-25%, 0, 0); } }
+    @keyframes jk-pendel { from { transform: rotate(-3.2deg); } to { transform: rotate(3.2deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .jk-band { overflow-x: auto; }
+      .jk-lauf, .jk-motiv { animation: none !important; }
     }
 
     /* ═══════════════════════════════════════════
@@ -1258,7 +1296,6 @@
       .reveal-img img { clip-path: none; transform: none; }
       .reveal-img figcaption { opacity: 1; transform: none; }
       .reveal-lines .tl__line > span { transform: none; }
-      .marquee__track { animation: none; }
       #cursorGlow { display: none; }
       .hero__eyebrow, .hero__title, .hero__text,
       .hero__actions, #kastenCanvas,
@@ -2710,15 +2747,15 @@
     <div class="wrap ring-story__head"><span class="eyebrow">Was Ihren Ring besonders macht</span><h2 class="section-title" id="ringStoryTitle">Kleine Details.<br><em>Ein Leben lang.</em></h2><p>Form, Goldton und Oberfläche machen aus zwei Ringen Ihr Paar.</p></div>
     <div class="wrap ring-story__stack">
       <article class="ring-story__card">
-        <figure class="photo-contain"><img src="assets/damla-bilder-v2/10-trauringe-form.webp" srcset="assets/damla-bilder-v2/10-trauringe-form-640.webp 640w, assets/damla-bilder-v2/10-trauringe-form.webp 1536w" sizes="(max-width: 899px) 94vw, 62vw" alt="Drei goldene Trauringe mit unterschiedlichen Breiten und Oberflächen" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+        <figure class="photo-contain"><img src="assets/ladenfotos/trauringe-form.webp" srcset="assets/ladenfotos/trauringe-form-640.webp 640w, assets/ladenfotos/trauringe-form.webp 1500w" sizes="(max-width: 899px) 94vw, 62vw" alt="Zwei goldene Trauringe auf Samthaltern, einer mit feiner Steinreihe" width="1500" height="1000" loading="lazy" decoding="async"></figure>
         <div class="ring-story__copy"><span class="ring-story__number">01 / Die Form</span><h3>So individuell<br>wie Ihre Hand.</h3><p>Schmal oder markant, sanft gerundet oder mit klarer Kante: Ein Ring soll Ihnen gefallen und sich jeden Tag gut anfühlen.</p><a class="text-link" href="trauring-konfigurator.html">Profile ausprobieren <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
       </article>
       <article class="ring-story__card">
-        <figure class="photo-contain"><img src="assets/damla-bilder-v2/11-trauringe-gefuehl.webp" srcset="assets/damla-bilder-v2/11-trauringe-gefuehl-640.webp 640w, assets/damla-bilder-v2/11-trauringe-gefuehl.webp 1536w" sizes="(max-width: 899px) 94vw, 62vw" alt="Schlichter goldener Trauring am Ringfinger einer Hand" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+        <figure class="photo-contain"><img src="assets/ladenfotos/trauringe-groessen.webp" srcset="assets/ladenfotos/trauringe-groessen-640.webp 640w, assets/ladenfotos/trauringe-groessen.webp 1500w" sizes="(max-width: 899px) 94vw, 62vw" alt="Ringe in der Auslage, nach Ringgrößen 50 bis 56 sortiert" width="1500" height="1000" loading="lazy" decoding="async"></figure>
         <div class="ring-story__copy"><span class="ring-story__number">02 / Das Gefühl</span><h3>Ein gutes Gefühl.<br>Jeden Tag.</h3><p>Kein Finger ist wie der andere. Wir nehmen uns die Zeit, bis Ihr Ring sitzt – und nicht nur passt.</p><a class="text-link" href="tel:+496115807830">Anprobe vereinbaren <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
       </article>
       <article class="ring-story__card">
-        <figure class="photo-contain"><img src="assets/damla-bilder-v2/12-trauringe-handschrift.webp" srcset="assets/damla-bilder-v2/12-trauringe-handschrift-640.webp 640w, assets/damla-bilder-v2/12-trauringe-handschrift.webp 1536w" sizes="(max-width: 899px) 94vw, 62vw" alt="Goldener Trauring mit der Innengravur Für immer" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+        <figure class="photo-contain"><img src="assets/ladenfotos/trauringe-steinreihe.webp" srcset="assets/ladenfotos/trauringe-steinreihe-640.webp 640w, assets/ladenfotos/trauringe-steinreihe.webp 1500w" sizes="(max-width: 899px) 94vw, 62vw" alt="Goldener Trauring mit feiner Steinreihe auf einem Samthalter" width="1500" height="1000" loading="lazy" decoding="async"></figure>
         <div class="ring-story__copy"><span class="ring-story__number">03 / Ihre Handschrift</span><h3>Außen Ihr Stil.<br>Innen Ihre Worte.</h3><p>Ein warmer Goldton, eine feine Steinreihe, eine persönliche Gravur. Sie entscheiden, welche Details Ihre Geschichte erzählen.</p><a class="text-link" href="trauring-konfigurator.html">Ihr Paar gestalten <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
       </article>
     </div>
