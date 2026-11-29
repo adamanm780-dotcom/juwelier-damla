@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { sideSizes } from './engagement-state.js?v=20260930-er3';
-import { CUT, clawLayout, diameter, girdleOutline, clawStone, stoneMesh, stoneOptics, accentOptics, available } from './engagement-stones.js?v=20260930-er3';
-import { basketGeometry } from './engagement-basket.js?v=20260930-er3';
+import { sideSizes } from './engagement-state.js?v=20261129-photo1';
+import { CUT, clawLayout, diameter, girdleOutline, clawStone, stoneMesh, stoneOptics, accentOptics, available } from './engagement-stones.js?v=20261129-photo1';
+import { basketGeometry } from './engagement-basket.js?v=20261129-photo1';
 // The ring's head: centre stone(s), their claws, bezels, halos, hidden halo, surprise stone and side stones.
 // Ring space: y up, band axis z; the head sits on the shank top at x = 0. Units mm.
 
@@ -18,7 +18,7 @@ const fallback=cut=>available(cut)?cut:'round';
 
 // Bezel profile rows: [scale of the girdle outline, height in stone radii], from the lip over the crown edge down
 // into the cup. Rows outside the girdle keep a constant wall thickness (mitred offset along the outline normal).
-const BEZEL=[[.95,.05],[1,.13],[1.055,.17],[1.11,.155],[1.14,.1],[1.15,0],[1.13,-.2],[1.03,-.45],[.84,-.68],[.62,-.84],[.5,-.8],[.8,-.4],[.95,-.05]];
+const BEZEL=[[.95,.05],[.985,.115],[1.02,.15],[1.06,.155],[1.092,.13],[1.105,.08],[1.105,-.02],[1.07,-.2],[.98,-.4],[.86,-.6],[.7,-.82],[.58,-.8],[.8,-.4],[.95,-.05]];
 function outlineNormals(outline){
   const n=outline.length;let area=0;for(let i=0;i<n;i++){const a=outline[i],b=outline[(i+1)%n];area+=a.x*b.y-b.x*a.y;}
   const orient=Math.sign(area)||1;
@@ -62,6 +62,17 @@ function milgrain(points,radius,material,closed=true){
   const mesh=new THREE.InstancedMesh(bead,material,list.length),m=new THREE.Matrix4();
   list.forEach((p,i)=>mesh.setMatrixAt(i,m.makeScale(radius,radius,radius).setPosition(p)));mesh.userData.sharedGeometry=true;return mesh;
 }
+// Halo plate: the solid metal collar the melee are set into, closing the gap to the centre stone.
+function haloPlate(path,inner,outer,top,depth){
+  const n=240,section=[];for(let j=0;j<20;j++){const a=j/20*Math.PI*2,c=Math.cos(a),s=Math.sin(a);section.push([Math.sign(c)*Math.abs(c)**.45,Math.sign(s)*Math.abs(s)**.45]);}
+  const pts=path.getSpacedPoints(n).slice(0,n),position=[],index=[],m=section.length;
+  for(const p of pts){const d=Math.hypot(p.x,p.z)||1,ux=p.x/d,uz=p.z/d;for(const [a,b] of section){const k=(a+1)/2,r=d-inner+(inner+outer)*k-(b<0?depth*.35*k:0);position.push(ux*r,top-depth*(1-b)/2,uz*r);}}
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*m+j,b=((i+1)%n)*m+j,c=((i+1)%n)*m+(j+1)%m,d=i*m+(j+1)%m;index.push(a,b,d,b,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setIndex(index);g.computeVertexNormals();
+  // Outward normals whichever way the path runs.
+  const v=g.attributes.normal;if(v.getX(0)*pts[0].x+v.getZ(0)*pts[0].z<0){for(let i=0;i<index.length;i+=3)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];g.setIndex(index);g.computeVertexNormals();}
+  return g;
+}
 // Melee ring along a path (halo, hidden halo), stones spaced by path length; beads or claws between them.
 function meleeRing(group,ctx,path,{radius,tilt=null,optics,beadMaterial,y}){
   const count=Math.max(8,Math.round(path.getLength()/(radius*2.2))),normal=new THREE.Vector3();
@@ -86,7 +97,7 @@ function setStone(ctx,s,cut,r,optics,{setting=s.setting,orientEW=false,low=false
     // Half bezel: open towards the shank sides (world x), whatever the stone's orientation.
     const keep=setting==='halbzarge'?(i=>{const p=outline[i],side=orientEW?Math.abs(p.x)/p.length():Math.abs(p.y)/p.length();return side>.5;}):null;
     const bezel=new THREE.Mesh(bezelGeometry(outline,r,keep),ctx.part(ctx.headMetal));crown.add(bezel);
-    if(withExtras&&s.milgrain==='milgrain'){const normals=outlineNormals(outline);crown.add(milgrain(outline.map((p,i)=>{const q=bezelPoint(p,normals[i],1.13);return new THREE.Vector3(q.x*r,.13*r,q.y*r);}),.075,ctx.part(ctx.headMetal)));}
+    if(withExtras&&s.milgrain==='milgrain'){const normals=outlineNormals(outline);crown.add(milgrain(outline.map((p,i)=>{const q=bezelPoint(p,normals[i],1.07);return new THREE.Vector3(q.x*r,.14*r,q.y*r);}),.075,ctx.part(ctx.headMetal)));}
     railX=r*.6;railY=-.5*r;
   }else if(setting==='krappen'){
     const layout=clawLayout(cut,prongs),geometry=basketGeometry(clawStone(ctx.models,cut),outline,layout,{double:prongs==='double',tip:s.prongTip,low,key:cut+'|'+prongs});
@@ -108,7 +119,9 @@ function haloPath(ctx,s,cut,r,y,extra=0){
   }
   const bezel=s.setting==='zarge'?1.15*r:0;
   const floor=outline.map((p,i)=>Math.max(p.length()*r+.62+extra,bezel+.5+extra,Math.max(claw[(i+n-1)%n],claw[i],claw[(i+1)%n])+.47+extra));
-  let reach=floor.slice();for(let pass=0;pass<3;pass++)reach=reach.map((v,i)=>Math.max(floor[i],(reach[(i+n-1)%n]+2*v+reach[(i+1)%n])/4));
+  // An even halo: the clearance the claws need applies all around, so the collar does not bulge at each claw.
+  const clear=Math.max(...floor.map((v,i)=>v-outline[i].length()*r));
+  let reach=floor.map((v,i)=>Math.max(v,outline[i].length()*r+clear*.94));for(let pass=0;pass<3;pass++)reach=reach.map((v,i)=>Math.max(floor[i],(reach[(i+n-1)%n]+2*v+reach[(i+1)%n])/4));
   return new THREE.CatmullRomCurve3(outline.map((p,i)=>{const d=p.length()||1;return new THREE.Vector3(p.x/d*reach[i],y,p.y/d*reach[i]);}),true);
 }
 
@@ -164,7 +177,7 @@ export function buildHead(s,ctx){
     const rings=s.arrangement==='doppelhalo'?2:1;
     for(let k=0;k<rings;k++){
       const path=haloPath(ctx,s,cut,r,0,k*(meleeR*2+.18)),holder=new THREE.Group();holder.position.set(0,seat,0);if(ew)holder.rotation.y=Math.PI/2;group.add(holder);
-      holder.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path.points.map(p=>p.clone().setY(-.24-k*.12)),true),240,.22,10,true),ctx.part(ctx.headMetal)));
+      holder.add(new THREE.Mesh(haloPlate(path,k?meleeR+.2:meleeR+.3,meleeR+.09,-.03-k*.12,.62),ctx.part(ctx.headMetal)));
       meleeRing(holder,ctx,path,{radius:meleeR,optics:accent,beadMaterial:()=>ctx.part(ctx.headMetal),y:-k*.12});
       if(s.milgrain==='milgrain'){const pts=path.getSpacedPoints(240).slice(0,-1);for(const side of [-1,1])holder.add(milgrain(pts.map(p=>{const d=Math.hypot(p.x,p.z)||1;return new THREE.Vector3(p.x+p.x/d*side*(meleeR+.1),-.2-k*.12,p.z+p.z/d*side*(meleeR+.1));}),.06,ctx.part(ctx.headMetal)));}
     }

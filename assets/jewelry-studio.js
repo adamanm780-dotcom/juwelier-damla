@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/GLTFLoader.js';
+import { brilliantGeometry } from './brilliant.js?v=20261129-photo1';
 import { RGBELoader } from './vendor/RGBELoader.js';
 
 let library;
@@ -14,6 +15,8 @@ export async function loadJewelry() {
           geometry.userData={...o.userData};meshes.set(o.name,geometry);
         }
       });
+      // Round and oval stones are cut from exact brilliant proportions instead of the authored 16-sided mesh.
+      for(const [name,stretch] of [['Diamond_round',1],['Diamond_oval',1.38]])if(meshes.has(name)){const geometry=brilliantGeometry({stretch});geometry.userData={...meshes.get(name).userData};meshes.set(name,geometry);}
       return meshes;
     }).catch(error => { library = null; throw error; });
   return library;
@@ -139,7 +142,7 @@ export function diamondMesh(geometry, environment, optical={}) {
         vec3 direction=refract(incident,normal,1.0/ior);
         vec3 origin=start+direction*.0005;
         vec3 energy=vec3(1.0-entry);
-        for(int bounce=0;bounce<5;bounce++){
+        for(int bounce=0;bounce<9;bounce++){
           float distance=1.e8;vec3 hitNormal=normal;
           for(int i=0;i<96;i++){
             if(i>=facetCount)break;
@@ -156,7 +159,10 @@ export function diamondMesh(geometry, environment, optical={}) {
             // coherent coloured facets instead of per-pixel RGB speckle.
             vec3 exitR=refract(direction,-hitNormal,ior-dispersion*.7),exitB=refract(direction,-hitNormal,ior+dispersion*1.3);
             if(dot(exitR,exitR)<.01)exitR=exitDirection;if(dot(exitB,exitB)<.01)exitB=exitDirection;
-            light+=vec3(sampleStudio(exitR).r,sampleStudio(exitDirection).g,sampleStudio(exitB).b)*energy*(1.0-reflection);energy*=reflection;}
+            vec3 seen=vec3(sampleStudio(exitR).r,sampleStudio(exitDirection).g,sampleStudio(exitB).b);
+            // Through the pavilion the stone shows its setting and the band, not the dark room behind it.
+            if(hitNormal.y<-.05)seen=seen*.2+vec3(.34,.32,.29);
+            light+=seen*energy*(1.0-reflection);energy*=reflection;}
           direction=reflect(direction,hitNormal);origin+=direction*.0005;
         }
         light+=sampleStudio(direction)*energy*escapeWeight;

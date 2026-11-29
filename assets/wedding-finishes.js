@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {METALS} from './wedding-catalog.js?v=4';
-import {metalF0,metalF82} from './ring-optics.js?v=20260929-real4';
+import {metalF0,metalF82} from './ring-optics.js?v=20261129-photo1';
 const cache=new Map();
 const random=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);};
 // Roughness along the tool marks; brushed finishes get their cross-groove roughness from anisotropy.
-export const roughness={polished:.05,'vertical-brushed':.2,'horizontal-matte':.2,'diagonal-matte':.21,'ice-matte':.4,'sandmatte-fine':.5,starbrush:.27,'hammered-matte':.34,'hammered-big':.09,'tree-bark':.3,'horizontal-diamond-coated':.19,'diagonal-diamond-coated':.2,'cross-matte':.33};
+export const roughness={polished:.03,'vertical-brushed':.2,'horizontal-matte':.2,'diagonal-matte':.21,'ice-matte':.4,'sandmatte-fine':.5,starbrush:.27,'hammered-matte':.34,'hammered-big':.09,'tree-bark':.3,'horizontal-diamond-coated':.19,'diagonal-diamond-coated':.2,'cross-matte':.33};
 // Periodic 1D value noise over n samples: the groove profile left by a brushing wheel.
 function streaks(n,seed){
  const octave=(period,amp)=>{const k=n/period,v=Array.from({length:k},(_,i)=>random(i*1.37+seed,period*.71+seed*3.1)*2-1);return x=>{const f=x/period,i=Math.floor(f),t=f-i,s=t*t*(3-2*t);return amp*(v[((i%k)+k)%k]*(1-s)+v[((i+1)%k+k)%k]*s);};};
@@ -48,7 +48,7 @@ export function surfaceMaps(finish){
   values[y*N+x]=h;roughValues[y*N+x]=r;
  }
  const normal=document.createElement('canvas'),rough=document.createElement('canvas');normal.width=normal.height=rough.width=rough.height=N;
- const nc=normal.getContext('2d'),rc=rough.getContext('2d'),ni=nc.createImageData(N,N),ri=rc.createImageData(N,N);
+ const nc=normal.getContext('2d',{willReadFrequently:true}),rc=rough.getContext('2d',{willReadFrequently:true}),ni=nc.createImageData(N,N),ri=rc.createImageData(N,N);
  const at=(x,y)=>values[((y+N)%N)*N+(x+N)%N];
  const hammered=finish.startsWith('hammered'),brushed=/brushed|horizontal|diagonal|cross/.test(finish);
  const strength=hammered?26:finish==='tree-bark'?2:brushed?1.6:1;
@@ -70,7 +70,7 @@ export function metalMaterial(m,finish,dimensions,aniso){
   const strength=finish==='hammered-big'?.5:finish==='hammered-matte'?.42:finish.includes('diamond')?.4:finish==='ice-matte'?.32:brushed?.36:.23;mat.normalScale.set(strength,strength);
   // Brushing scatters light across the grooves, so the highlight stretches perpendicular to the tool
   // marks (u runs around the ring, v across the band; the canvas is flipped in v).
-  if(/matte|brushed|diamond/.test(finish)&&!['sandmatte-fine','ice-matte','hammered-matte'].includes(finish)){mat.anisotropy=finish==='cross-matte'?.45:.8;mat.anisotropyRotation=finish==='vertical-brushed'?0:finish.includes('diagonal')||finish==='cross-matte'?Math.PI*.75:Math.PI/2;}
+  if(/matte|brushed|diamond/.test(finish)&&!['sandmatte-fine','ice-matte','hammered-matte'].includes(finish)){mat.envMapIntensity=.84;mat.anisotropy=finish==='cross-matte'?.45:.8;mat.anisotropyRotation=finish==='vertical-brushed'?0:finish.includes('diagonal')||finish==='cross-matte'?Math.PI*.75:Math.PI/2;}
  }
  return mat;
 }

@@ -34,7 +34,7 @@ function boxBlur(src, w, h, r) {
  return out;
 }
 
-function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', {willReadFrequently: true}); return c; }
 
 /** Build (or rebuild after the mask changed) the relief maps of a mask canvas. */
 export function engravingMaps(mask, type = 'laser', maps = null) {

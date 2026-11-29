@@ -12,8 +12,8 @@ import * as THREE from 'three';
 // and red golds are derived from CIELab colour coordinates of standard gold colours (ISO 8654 2N/3N, 5N;
 // a* +1..+11, b* 14..36); white, platinum and palladium follow rhodium/Pt/Pd reflectance.
 const F0 = {
- yellow: [[333, [.863, .752, .576]], [375, [.884, .749, .546]], [585, [.95, .745, .40]], [750, [.977, .708, .380]], [900, [1, .691, .331]], [916, [1, .690, .327]]],
- red: [[333, [.91, .655, .54]], [375, [.925, .645, .525]], [585, [.955, .62, .49]], [750, [.96, .595, .465]]],
+ yellow: [[333, [.863, .752, .576]], [375, [.884, .749, .546]], [585, [.95, .766, .418]], [750, [.977, .708, .380]], [900, [1, .691, .331]], [916, [1, .690, .327]]],
+ red: [[333, [.91, .655, .54]], [375, [.925, .645, .525]], [585, [.945, .64, .475]], [750, [.955, .615, .45]]],
  honey: [[585, [.99, .665, .33]], [750, [1, .635, .27]]],
  champagne: [[585, [.88, .745, .63]], [750, [.895, .74, .61]]],
  white: [[333, [.762, .764, .766]], [375, [.765, .767, .769]], [585, [.77, .773, .777]], [750, [.78, .783, .787]]],
@@ -45,6 +45,14 @@ function f82FromColor(c) {
 // edgeTint: share of the alloy colour kept in the grazing Fresnel term (0 = Schlick; a light touch keeps rims warm).
 // chromaLift: extra colour saturation of the reflected light for coloured alloys (gold, rose) only,
 // like a jeweller's colour grade: gold stays rich yellow into the highlights; white metals are untouched.
+/** Tint of an alloy by brightness, as in a jewellery photograph: highlights run to cream, mid tones show the alloy,
+ * deep tones turn to warm tan. alloyGrade returns the factor for a colour that already carries one bounce of tint. */
+export const ALLOY_GRADE = `vec3 alloyGrade( vec3 t, float p ){
+	float e = p < 0.36 ? mix( 2.9, 1.95, clamp( ( p - 0.1 ) / 0.26, 0.0, 1.0 ) ) : p < 0.66 ? mix( 1.95, 1.37, ( p - 0.36 ) / 0.30 ) : mix( 1.37, 0.16, clamp( ( p - 0.66 ) / 0.29, 0.0, 1.0 ) );
+	vec3 g = pow( max( t, vec3( 0.02 ) ), vec3( e - 1.0 ) );
+	g.g *= 1.0 + 0.04 * smoothstep( 0.72, 0.9, p ) * ( 1.0 - smoothstep( 0.92, 0.99, p ) ) * smoothstep( 0.7, 0.77, t.g ) * step( t.b, 0.97 ); // yellow golds: lemon-cream, not peach
+	return g;
+}`;
 export const OPTICS = {edgeTint: .12, boreGain: 1, boreFeather: .12, chromaLift: .1};
 function alloyChroma(c) { const max = Math.max(c.r, c.g, c.b); return max > 0 ? (max - Math.min(c.r, c.g, c.b)) / max : 0; }
 
@@ -94,7 +102,7 @@ export function enhanceMetal(material, bore = null) {
   uEdgeTint: {value: OPTICS.edgeTint}, uF82: {value: material.userData.f82 || f82FromColor(material.color)},
   uChroma: {value: OPTICS.chromaLift * THREE.MathUtils.smoothstep(alloyChroma(material.color), .15, .4)},
   uBore: {value: new THREE.Vector4(bore?.radius || 1, bore?.halfWidth || 1, OPTICS.boreFeather, OPTICS.boreGain)},
-  uToLocal: {value: new THREE.Matrix3()}, uToWorld: {value: new THREE.Matrix3()}
+  uExposure: {value: .92}, uToLocal: {value: new THREE.Matrix3()}, uToWorld: {value: new THREE.Matrix3()}
  };
  material.userData.ringOptics = uniforms;
  if (!opticsAvailable) return material;
@@ -109,14 +117,18 @@ export function enhanceMetal(material, bore = null) {
   }
   shader.fragmentShader = shader.fragmentShader
    .replace('#include <common>', `#include <common>
-uniform float uEdgeTint; uniform vec3 uF82; uniform vec4 uBore; uniform mat3 uToLocal; uniform mat3 uToWorld; uniform float uChroma;
+uniform float uEdgeTint; uniform vec3 uF82; uniform vec4 uBore; uniform mat3 uToLocal; uniform mat3 uToWorld; uniform float uChroma; uniform float uExposure;
+${ALLOY_GRADE}
 #ifdef RING_BORE
 varying vec3 vRingLocal; varying vec3 vRingLocalNormal;
 #endif`)
    .replace('#include <lights_physical_pars_fragment>', LIGHTS_CHUNK)
    .replace('#include <envmap_physical_pars_fragment>', ENV_CHUNK)
-   .replace('#include <opaque_fragment>', `float ringLuma = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
-outgoingLight = max( vec3( 0.0 ), mix( vec3( ringLuma ), outgoingLight, 1.0 + uChroma ) );
+   .replace('#include <opaque_fragment>', `if ( uChroma > 0.0 ) {
+	float ringPeak = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) * uExposure;
+	ringPeak = ringPeak < 0.76 ? ringPeak : 1.0 - 0.0576 / ( ringPeak - 0.52 );
+	outgoingLight *= alloyGrade( diffuse / max( diffuse.r, max( diffuse.g, diffuse.b ) ), ringPeak );
+}
 #include <opaque_fragment>`);
  };
  material.customProgramCacheKey = () => 'damla-ring-optics-' + (bore ? 'bore' : 'plain');
