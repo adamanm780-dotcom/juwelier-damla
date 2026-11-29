@@ -12,8 +12,9 @@ import {RingPhoto} from './ring-photo.js?v=20261129-photo1';
 import {ContactShadows} from './contact-shadow.js?v=20261129-photo1';
 import {METALS,GEM_COLORS,FONTS,engravingFont,clone} from './wedding-catalog.js?v=4';
 import {effectiveDivision,stoneSize,count,OPTIONS,STONE_DATA,PROFILES} from './wedding-state.js?v=4';
+const STAMPS=new Map(),SPIN=[-.1,-.42];
 const PHOTO_FADE=[14,90];
-const TAU=Math.PI*2,up=new THREE.Vector3(0,1,0),FRAME_MARGIN=1.05;
+const TAU=Math.PI*2,up=new THREE.Vector3(0,1,0),FRAME_MARGIN=1.01;
 
 const fontStyle=engravingFont;
 const divisions=new WeakMap(),divisionOf=k=>{let d=divisions.get(k);if(!d){d=effectiveDivision(k);divisions.set(k,d);}return d;};
@@ -31,6 +32,8 @@ function adaptiveLathe(points,phis){
  geo.parameters={points,segments:n};return geo;
 }
 
+// Flush setting: a polished bevel runs from the band's surface down to the girdle and closes over it.
+function flushRim(r){const rows=[[.9,.1],[.955,.115],[1.0,.1],[1.06,.145],[1.16,.2],[1.215,.2],[1.25,.16],[1.25,-.12]];return new THREE.LatheGeometry(rows.map(([x,y])=>new THREE.Vector2(x*r,y*r)).reverse(),96);}
 export class WeddingViewer{
  constructor(stage){this.stage=stage;this.rings=[];this.signatures=[];this.rotating=!matchMedia('(prefers-reduced-motion: reduce)').matches;this.dirty=true;this.visible=true;this.ready=false;this.lastTime=0;this.motionPhase=0;this.shadowTick=0;this.contactDirty=true;this.motionQuaternion=new THREE.Quaternion();this.motionAxis=new THREE.Vector3(0,1,0);this.profiles=new Map();this.contours=new Map();}
  async init(){
@@ -57,11 +60,11 @@ export class WeddingViewer{
    const k=state.rings[i],signature=JSON.stringify(k);if(this.signatures[i]===signature)continue;
    if(this.rings[i]){this.group.remove(this.rings[i]);dispose(this.rings[i]);this.rings[i]=null;}
    this.signatures[i]=signature;
-   if(!k)continue;const ring=this.makeRing(k);this.rings[i]=ring;this.group.add(ring);
-   ring.rotation.set(Math.PI/2,0,0);if(i===0)ring.rotateY(Math.PI);ring.rotateOnWorldAxis(new THREE.Vector3(0,1,0),i===0?.94:-1.14);ring.rotateOnWorldAxis(new THREE.Vector3(0,0,1),i===0?-.17:-.035);ring.userData.basePose=ring.quaternion.clone();
+   if(!k)continue;const ring=this.makeRing(k,i);this.rings[i]=ring;this.group.add(ring);
+   ring.quaternion.copy(this.poseFor(i));ring.userData.basePose=ring.quaternion.clone();
   }
   this.state=state;
-  for(let i=0;i<state.rings.length;i++){const ring=this.rings[i];ring.quaternion.copy(ring.userData.basePose);ring.position.set(0,0,0);ring.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(ring,true),sign=state.rings.length===1?0:i===0?-1:1;const x=sign*((bounds.max.x-bounds.min.x)/2+2.2),z=i===0?-1:1.6;ring.position.set(x,-bounds.min.y,z);ring.updateMatrixWorld(true);}
+  for(let i=0;i<state.rings.length;i++){const ring=this.rings[i];ring.quaternion.copy(ring.userData.basePose);ring.position.set(0,0,0);ring.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(ring,true),sign=state.rings.length===1?0:i===0?-1:1;const x=sign*((bounds.max.x-bounds.min.x)/2-.25),z=i===0?-1.2:1.8;ring.position.set(x,-bounds.min.y,z);ring.updateMatrixWorld(true);}
   const bounce=new THREE.Color(0,0,0),worn=state.rings.filter(Boolean);for(const k of worn)bounce.add(metalColor(k.metals[0]).multiplyScalar(1/worn.length));this.contact.setBounce(bounce);
   this.contact.fit(new THREE.Box3().setFromObject(this.group,true),0);this.contactDirty=true;
   this.photo?.invalidate();this.fit(fit||!this.hasFrame);this.dirty=true;
@@ -126,7 +129,7 @@ export class WeddingViewer{
   for(const [a,b] of intervals)for(let t=a;t<=b;t+=step){const phi=((t%TAU)+TAU)%TAU;if(phi>1e-6&&phi<TAU-1e-6)phis.push(phi);}
   phis.sort((a,b)=>a-b);const out=[0];for(const phi of phis)if(phi-out.at(-1)>step*.45)out.push(phi);if(TAU-out.at(-1)<step*.45)out.pop();out.push(TAU);return out;
  }
- makeRing(k){
+ makeRing(k,index=0){
   const group=new THREE.Group(),geometry=this.ringGeometry(k),dimensions={circumference:k.size+TAU*k.height,perimeter:2*(k.width+k.height)},materials=[];
   for(let i=0;i<3;i++)materials.push(metalMaterial(k.metals[i],k.metals[i].finish,dimensions,this.aniso),metalMaterial(k.metals[i],'polished',dimensions,this.aniso));
   for(const side of ['left','right'])materials.push(metalMaterial(k.metals[side==='left'?0:divisionOf(k).rates.length-1],k.edge[side+'Surface'],dimensions,this.aniso));
@@ -139,6 +142,7 @@ export class WeddingViewer{
   const points=this.stonePlan(k);for(const p of points)this.addStone(group,k,p,materials);
   
   if(k.engraving.type!=='none'&&(k.engraving.text||k.engraving.art))group.add(this.engraving(k,bore));
+  else if(k.engraving.type==='none'||(!k.engraving.text&&!k.engraving.art))group.add(this.fineness(k,bore,index));
   return group;
  }
  stonePlan(k){
@@ -181,7 +185,7 @@ export class WeddingViewer{
    const n=p.preset==='memoire2'?2:4;
    for(let i=0;i<n;i++){const a=p.preset==='memoire2'?Math.PI*i:p.preset==='memoire4'?[.48,-.48,Math.PI+.48,Math.PI-.48][i]:TAU*i/n+Math.PI/4,bead=new THREE.Mesh(p.preset==='memoire2'?new THREE.CapsuleGeometry(r*.065,r*.9,6,12):new THREE.SphereGeometry(r*.12,24,16),metal);if(p.preset==='memoire2')bead.rotation.x=Math.PI/2;bead.position.set(Math.cos(a)*r*.97,r*.03,Math.sin(a)*r*.9);setting.add(bead);}
   }else if(!p.preset.includes('channel')&&!tension){
-   if(p.cut==='brilliant'||p.cut==='oval'){const rim=new THREE.Mesh(new THREE.TorusGeometry(r*1.02,r*.045,12,72),metal);rim.rotation.x=Math.PI/2;if(p.cut==='oval')rim.scale.y=(p.size.height3d||p.size.height)/(p.size.width3d||p.size.width);setting.add(rim);}
+   if(p.cut==='brilliant'||p.cut==='oval'){const rim=new THREE.Mesh(flushRim(r),metal);if(p.cut==='oval')rim.scale.z=(p.size.height3d||p.size.height)/(p.size.width3d||p.size.width);setting.add(rim);}
    else{for(let i=0;i<4;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(r*2.05,r*.065,r*.065),metal);bar.rotation.y=i*Math.PI/2;bar.position.set(i%2?r*(i===1?1:-1):0,0,i%2?0:r*(i===0?1:-1));setting.add(bar);}}
   }
   const y=p.y,h=.005,dr=(this.radius(k,y+h)-this.radius(k,y-h))/(2*h);let normal=new THREE.Vector3(Math.cos(p.phi),-dr,Math.sin(p.phi)).normalize(),radius=this.radius(k,y),py=y;
@@ -209,6 +213,17 @@ export class WeddingViewer{
   const alloy=k.metals[this.metalIndex(k,0,this.radius(k,0,true),0)],material=engravedMetal(metalColor(alloy),maps,this.aniso);material.userData.f82=metalF82(METALS[alloy.color]?alloy.color:'yellow');enhanceMetal(material,bore);
   const mesh=new THREE.Mesh(faceInward(new THREE.LatheGeometry(rows,256,Math.PI*.2,Math.PI*1.6)),material);mesh.onBeforeRender=()=>syncRingOptics(mesh);return mesh;
  }
+ // Fineness stamp inside the band, as on every real ring; a customer engraving takes its place.
+ fineness(k,bore,index){
+  const alloy=k.metals[this.metalIndex(k,0,this.radius(k,0,true),0)],text=({platinum:'Pt',palladium:'Pd',silver:'Ag'}[alloy.color]||'Au')+alloy.grade;
+  if(!STAMPS.has(text)){const mask=document.createElement('canvas');mask.width=2048;mask.height=256;const ctx=mask.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#000';ctx.fillRect(0,0,2048,256);ctx.translate(1024,128);ctx.scale(-.56,1);ctx.fillStyle='#fff';ctx.font='300 112px "Segoe UI","Helvetica Neue",Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';try{ctx.letterSpacing='6px';}catch{}ctx.fillText(text,0,0);STAMPS.set(text,engravingMaps(mask,'laser'));}
+  const rows=[],half=Math.min(.36*k.width,1.5);for(let i=0;i<=64;i++){const y=-half+i/32*half;rows.push(new THREE.Vector2(this.radius(k,y,true)-.018,y));}
+  const material=engravedMetal(metalColor(alloy),STAMPS.get(text),this.aniso);material.userData.f82=metalF82(METALS[alloy.color]?alloy.color:'yellow');enhanceMetal(material,bore);
+  // Centre it on the part of the bore that faces the camera in the resting pose.
+  const at=new THREE.Vector3(index?.2:.49,index?.05:-.12,-.87).applyQuaternion(this.poseFor(index).invert()),centre=Math.atan2(at.x,at.z);
+  const mesh=new THREE.Mesh(faceInward(new THREE.LatheGeometry(rows,256,centre-Math.PI*.8,Math.PI*1.6)),material);mesh.onBeforeRender=()=>syncRingOptics(mesh);return mesh;
+ }
+ poseFor(i){const ring=new THREE.Object3D();ring.rotation.set(Math.PI/2,0,0);ring.rotateY(Math.PI+SPIN[i]);ring.rotateOnWorldAxis(new THREE.Vector3(0,1,0),i===0?1.06:1.40);ring.rotateOnWorldAxis(new THREE.Vector3(0,0,1),i===0?-.14:-.03);return ring.quaternion.clone();}
  // A restored WebGL context is empty: three re-uploads meshes and textures itself, but rendered
  // environments are lost, so the studio is rendered again and the rings are rebuilt (old GPU
  // objects belong to the lost context and are dropped, not disposed).
@@ -223,10 +238,12 @@ export class WeddingViewer{
  // Vertices of every ring over the whole gentle sway (same amplitudes as tick), so no pose leaves the frame.
  framePoints(){
   const points=[],q=new THREE.Quaternion(),v=new THREE.Vector3(),axis=this.motionAxis||up;
-  this.rings.forEach((ring,i)=>{if(!ring)return;const keep=ring.quaternion.clone(),base=ring.userData.basePose,amp=base?(i===0?.18:.22):0;
+  this.rings.forEach((ring,i)=>{if(!ring)return;const keep=ring.quaternion.clone(),base=ring.userData.basePose,amp=base?.16:0;
    for(const s of amp?[-1,-.5,0,.5,1]:[0]){if(base)ring.quaternion.copy(base).premultiply(q.setFromAxisAngle(axis,s*amp));ring.updateMatrixWorld(true);
     ring.traverse(o=>{const p=o.isMesh&&o.geometry.attributes.position;if(!p)return;const stride=Math.max(1,Math.floor(p.count/5000));for(let k=0;k<p.count;k+=stride)points.push(v.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld).clone());});}
    ring.quaternion.copy(keep);ring.updateMatrixWorld(true);});
+  // Room for the shadow in front of the rings.
+  const box=new THREE.Box3().setFromPoints(points);if(points.length)points.push(new THREE.Vector3(box.min.x,-.6,box.max.z-1),new THREE.Vector3(box.max.x,-.6,box.max.z-1));
   return points;
  }
  // Camera distance along dir at which every sampled point lies inside the frustum, with a margin.
@@ -242,7 +259,7 @@ export class WeddingViewer{
   // Capture the offset before moving the target so re-centering cannot add a zoom.
   const offset=this.camera.position.clone().sub(this.controls.target),zoom=force||!this.fitDistance?1:THREE.MathUtils.clamp(offset.length()/this.fitDistance,.48,2.6);
   offset.normalize();this.framePointCache=this.framePoints();const distance=this.fitDistanceFor(offset,center);
-  this.fitDistance=distance;this.controls.target.copy(center);this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;
+  this.fitDistance=distance;center.y-=.55;this.controls.target.copy(center);this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;
   this.camera.position.copy(center).addScaledVector(offset,distance*zoom);this.controls.update();
  }
  tick(time){
@@ -252,7 +269,7 @@ export class WeddingViewer{
   if(!this.rotating&&!this.dirty&&this.hasFrame){this.controls.update(0);if(!this.moved()){this.develop(time);return;}this.dirty=true;}
   if(time-this.lastTime<32)return;
   const dt=Math.min((time-this.lastTime)/1000,.1);this.lastTime=time;this.controls.autoRotate=false;
-  if(this.rotating){this.motionPhase+=dt*.23;this.rings.forEach((ring,i)=>{if(!ring)return;const angle=Math.sin(this.motionPhase)*(i===0?.18:-.22);ring.quaternion.copy(ring.userData.basePose).premultiply(this.motionQuaternion.setFromAxisAngle(this.motionAxis,angle));});this.dirty=true;photo?.invalidate();}
+  if(this.rotating){this.motionPhase+=dt*.23;this.rings.forEach((ring,i)=>{if(!ring)return;const angle=Math.sin(this.motionPhase)*.16;ring.quaternion.copy(ring.userData.basePose).premultiply(this.motionQuaternion.setFromAxisAngle(this.motionAxis,angle));});this.dirty=true;photo?.invalidate();}
   this.controls.update(dt);
   // The sway moves the rings by ~0.1 degrees per frame; the blurred height map need not follow every frame.
   if(this.contactDirty||!this.hasFrame||(this.rotating&&++this.shadowTick%4===0)){this.scene.updateMatrixWorld();this.contact.update(this.scene);this.contactDirty=false;}
@@ -270,7 +287,7 @@ export class WeddingViewer{
  present(){const photo=this.photo,[a,b]=PHOTO_FADE;this.renderer.render(this.scene,this.camera);photo.show(THREE.MathUtils.smoothstep(photo.samples,a-1,b));this.stage.dataset.photo=photo.samples;}
  // Focus on the front third of the rings, where the stones and the outer faces are; zooming in closes the aperture.
  focusDistance(){const dir=this.camera.getWorldDirection(new THREE.Vector3()),size=new THREE.Box3().setFromObject(this.group).getSize(new THREE.Vector3()),distance=this.controls.target.clone().sub(this.camera.position).dot(dir),zoom=this.fitDistance?Math.min(1,distance/this.fitDistance):1;this.photo.zoom=zoom;return Math.max(5,distance-Math.min(size.z,size.y)*.28*zoom);}
- view(name){if(name==='rotate'){this.rotating=!this.rotating;this.contactDirty=true;this.dirty=true;return;}if(name==='in'||name==='out'){const offset=this.camera.position.clone().sub(this.controls.target);offset.multiplyScalar(name==='in'?.86:1.16);offset.clampLength(this.controls.minDistance,this.controls.maxDistance);this.camera.position.copy(this.controls.target).add(offset);}else{const views={hero:[5,14,82],front:[0,2,82],side:[80,16,8],inside:[-25,50,60]},direction=new THREE.Vector3(...views[name]).normalize(),zoom=this.fitDistance?THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target)/this.fitDistance,.48,2.6):1,distance=this.fitDistanceFor(direction,this.controls.target);if(distance>0){this.fitDistance=distance;this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;this.camera.position.copy(this.controls.target).addScaledVector(direction,distance*zoom);}}this.controls.update();this.dirty=true;}
+ view(name){if(name==='rotate'){this.rotating=!this.rotating;this.contactDirty=true;this.dirty=true;return;}if(name==='in'||name==='out'){const offset=this.camera.position.clone().sub(this.controls.target);offset.multiplyScalar(name==='in'?.86:1.16);offset.clampLength(this.controls.minDistance,this.controls.maxDistance);this.camera.position.copy(this.controls.target).add(offset);}else{const views={hero:[5,14,82],front:[0,2,82],side:[80,16,8],inside:[62,24,50]},direction=new THREE.Vector3(...views[name]).normalize(),zoom=this.fitDistance?THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target)/this.fitDistance,.48,2.6):1,distance=this.fitDistanceFor(direction,this.controls.target);if(distance>0){this.fitDistance=distance;this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;this.camera.position.copy(this.controls.target).addScaledVector(direction,distance*zoom);}}this.controls.update();this.dirty=true;}
  snapshot(){if(!this.ready)return'';if(this.photo?.active&&this.photo.samples>=PHOTO_FADE[1]&&!this.rotating)this.present();else this.renderer.render(this.scene,this.camera);return this.renderer.domElement.toDataURL('image/png');}
  download(){const a=document.createElement('a');a.download='damla-trauringe.png';a.href=this.snapshot();a.click();}
 }

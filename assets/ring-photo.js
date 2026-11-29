@@ -4,13 +4,14 @@
  * light the metal throws onto the floor come out of the same simulation. The result fades in over the live view.
  * Same studio light, alloys, finishes and camera curve as the live view. Geometry: ring-bvh.js (worker). */
 import * as THREE from 'three';
+import {ALLOY_GRADE} from './ring-optics.js?v=20261129-photo1';
 
 const W = 2048, MAX_MATERIALS = 64;
 const vertexShader = `precision highp float; in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 const traceShader = `precision highp float; precision highp int; precision highp sampler2D; precision highp samplerCube; precision highp sampler2DArray;
-layout(location = 0) out vec4 outObject; layout(location = 1) out vec4 outFloor;
-uniform sampler2D nodes, tris, attrs, prevObject, prevFloor; uniform samplerCube envMetal, envGem; uniform sampler2DArray finishMaps, reliefMaps;
+layout(location = 0) out vec4 outObject; layout(location = 1) out vec4 outFloor; layout(location = 2) out vec4 outTint;
+uniform sampler2D nodes, tris, attrs, prevObject, prevFloor, prevTint; uniform samplerCube envMetal, envGem; uniform sampler2DArray finishMaps, reliefMaps;
 uniform vec4 mA[${MAX_MATERIALS}], mB[${MAX_MATERIALS}], mC[${MAX_MATERIALS}], mD[${MAX_MATERIALS}];
 uniform mat4 camWorld; uniform vec2 tanFov, size; uniform float focus, aperture, floorY, floorAlbedo, floorGloss, polish; uniform vec3 irradiance, floorCentre; uniform mat3 gemRotation;
 uniform int frame, hasScene;
@@ -81,6 +82,7 @@ float dielectric(float ci, float eta, out float ct){
  float rs = (eta * ci - ct) / (eta * ci + ct), rp = (eta * ct - ci) / (eta * ct + ci); return .5 * (rs * rs + rp * rp);
 }
 float luma(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+vec3 floorSky(vec3 d){ return textureLod(envMetal, d, 5.0).rgb * .75 + 2.6 * exp(9.0 * (dot(d, normalize(vec3(-.08, .86, -.5))) - 1.0)); }
 vec3 gemSky(vec3 d){ return texture(envGem, normalize(gemRotation * d)).rgb; }
 
 float cell(vec2 p, float period){ p.x = mod(p.x, period); vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z) * 2.0 - 1.0; }
@@ -91,15 +93,15 @@ void main(){
  vec4 previous = texelFetch(prevObject, px, 0), previousFloor = texelFetch(prevFloor, px, 0);
  // Open floor is smooth and empty background is blank: after the first passes they need far fewer paths.
  int count = frame;
- if(frame >= 24 && previous.a == 0.0){ int every = previousFloor.a > 0.0 ? 2 : 16; if((frame - 24) % every != 0){ outObject = previous; outFloor = previousFloor; return; } count = 24 + (frame - 24) / every; sampleIndex = uint(count); }
+ if(frame >= 24 && previous.a == 0.0){ int every = previousFloor.a > 0.0 ? 2 : 16; if((frame - 24) % every != 0){ outObject = previous; outFloor = previousFloor; outTint = texelFetch(prevTint, px, 0); return; } count = 24 + (frame - 24) / every; sampleIndex = uint(count); }
  // Pixel filter: Gaussian (sigma .46 px), then a thin lens focused on the rings.
  vec2 g = rnd2(); vec2 jitter = min(1.6, .46 * sqrt(-2.0 * log(max(1e-6, g.x)))) * vec2(cos(2.0 * PI * g.y), sin(2.0 * PI * g.y));
  vec2 ndc = (gl_FragCoord.xy + jitter) / size * 2.0 - 1.0;
  vec2 lens = rnd2(); lens = aperture * sqrt(lens.x) * vec2(cos(2.0 * PI * lens.y), sin(2.0 * PI * lens.y));
  vec3 o = (camWorld * vec4(lens, 0.0, 1.0)).xyz, d = normalize(mat3(camWorld) * (vec3(ndc * tanFov, -1.0) * focus - vec3(lens, 0.0)));
 
- vec3 light = vec3(0.0), through = vec3(1.0); bool covered = false, floorPath = false, glossy = false, viaGem = false, leaving = false, direct = false;
- float blur = 0.0; int metalBounces = 0, gemBounces = 0, floorBounces = 0; float lift = 0.0;
+ vec3 light = vec3(0.0), through = vec3(1.0); vec3 tint = vec3(1.0); bool floorShade = false, covered = false, floorPath = false, glossy = false, viaGem = false, leaving = false, direct = false;
+ float blur = 0.0; int metalBounces = 0, gemBounces = 0, floorBounces = 0; 
  bool inGem = false; vec3 gemAxis = vec3(0.0), gemAbsorb = vec3(0.0), gemIor = vec3(1.0), chosenO = vec3(0.0), chosenD = vec3(0.0), chosenW = vec3(0.0); float total = 0.0; int bounce = -1, facets = 0;
  for(int step_ = 0; step_ < 72; step_++){
   float t; vec2 bary; int id = intersect(o, d, inGem, t, bary);
@@ -136,15 +138,19 @@ void main(){
     else { d = cosineDir(vec3(0.0, 1.0, 0.0)); blur = 5.0; }
     o = hit + vec3(0.0, 1e-3, 0.0); continue;
    }
-   if(rnd() < far || floorBounces > 2){ light += through * textureLod(envMetal, d, blur).rgb; break; }
-   floorBounces++; through *= floorAlbedo * vec3(1.0, .99, .97) * mix(1.0, .62, smoothstep(2.0, 46.0, dot(hit.xz - floorCentre.xz, normalize(camWorld[3].xz - floorCentre.xz)))); d = cosineDir(vec3(0.0, 1.0, 0.0)); blur = 5.0; o = hit + vec3(0.0, 1e-3, 0.0); continue;
+   vec3 seen = textureLod(envMetal, d, blur).rgb;
+   if(floorBounces > 0 || far > .98){ light += through * seen; break; }
+   floorBounces++; through *= seen; floorShade = true; d = cosineDir(vec3(0.0, 1.0, 0.0)); o = hit + vec3(0.0, 1e-3, 0.0); continue;
   }
   if(id < 0){
    if(bounce == 0) break;
    // A glossy floor reflection of the empty studio belongs to the floor's base tone; only the rings show in it.
-   light = glossy && metalBounces + gemBounces == 0 ? irradiance : light + through * (viaGem ? gemSky(d) : textureLod(envMetal, d, blur).rgb);
+   if(floorShade) light += through;
+   else if(floorPath && metalBounces + gemBounces == 0) light = glossy ? irradiance : floorSky(d);
+   else light = light + through * (viaGem ? gemSky(d) : textureLod(envMetal, d, blur).rgb);
    break;
   }
+  if(floorShade){ light += through * .28; break; }
   if(bounce == 0) covered = true;
   
   vec4 T0 = texelFetch(tris, at(id * 3), 0); vec3 e1 = texelFetch(tris, at(id * 3 + 1), 0).xyz, e2 = texelFetch(tris, at(id * 3 + 2), 0).xyz;
@@ -189,7 +195,7 @@ void main(){
    continue;
   }
   if(++metalBounces > 9) break;
-  if(metalBounces == 1 && gemBounces == 0) lift = C.z;
+  if(metalBounces == 1 && gemBounces == 0 && !floorPath && C.z > 0.0) tint = A.rgb / max(A.r, max(A.g, A.b));
   // Anisotropic finishes scatter across the tool marks.
   float cr = cos(C.w), sr = sin(C.w); vec3 X = T * cr + Bt * sr, Y = cross(n, X);
   vec2 alpha = vec2(max(.0004, rough * rough)); if(B.y > 0.0) alpha.x = max(alpha.x, B.y * B.y * .24);
@@ -205,19 +211,17 @@ void main(){
   o = p + ng * 1e-3;
   if(bounce > 6){ float keep = clamp(max(through.r, max(through.g, through.b)), .05, 1.0); if(rnd() > keep) break; through /= keep; }
  }
- // Coloured alloys: the camera keeps deep tones amber instead of olive.
- light = max(vec3(0.0), mix(vec3(luma(light)), light, 1.0 + lift));
- if(lift > 0.0) light *= mix(vec3(1.0), vec3(1.07, .985, .86), lift * 10.0 * (1.0 - smoothstep(.02, .42, luma(light))));
  float peak = max(light.r, max(light.g, light.b)), cap = viaGem ? (metalBounces > 0 && !direct ? 4.0 : 16.0) : 12.0; if(peak > cap) light *= cap / peak;
  if(any(isnan(light)) || any(isinf(light))) light = vec3(0.0);
  vec4 object = covered ? vec4(light, 1.0) : vec4(0.0), ground = !covered && floorPath ? vec4(min(light / irradiance, vec3(4.0)), 1.0) : vec4(0.0);
  float k = 1.0 / float(count + 1);
- outObject = mix(previous, object, k); outFloor = mix(previousFloor, ground, k);
- if(frame == 0){ outObject = object; outFloor = ground; }
+ vec4 tintSample = covered ? vec4(tint, 1.0) : vec4(0.0);
+ outObject = mix(previous, object, k); outFloor = mix(previousFloor, ground, k); outTint = mix(texelFetch(prevTint, px, 0), tintSample, k);
+ if(frame == 0){ outObject = object; outFloor = ground; outTint = tintSample; }
 }`;
 
 const irradianceShader = `precision highp float; precision highp samplerCube; layout(location = 0) out vec4 color; uniform samplerCube env;
-void main(){ vec3 sum = vec3(0.0); const int N = 4096; for(int i = 0; i < N; i++){ float u = (float(i) + .5) / float(N), p = float(i) * 2.39996323, r = sqrt(u); sum += textureLod(env, vec3(r * cos(p), sqrt(1.0 - u), r * sin(p)), 0.0).rgb; } color = vec4(sum / float(N), 1.0); }`;
+void main(){ vec3 sum = vec3(0.0); const int N = 4096; for(int i = 0; i < N; i++){ float u = (float(i) + .5) / float(N), p = float(i) * 2.39996323, r = sqrt(u); vec3 d = vec3(r * cos(p), sqrt(1.0 - u), r * sin(p)); sum += textureLod(env, d, 0.0).rgb * .75 + 2.6 * exp(9.0 * (dot(d, normalize(vec3(-.08, .86, -.5))) - 1.0)); } color = vec4(sum / float(N), 1.0); }`;
 
 const bloomShader = `precision highp float; layout(location = 0) out vec4 color; uniform sampler2D map; uniform vec2 texel; uniform int mode; uniform float threshold;
 void main(){ vec3 s = vec3(0.0);
@@ -225,10 +229,11 @@ void main(){ vec3 s = vec3(0.0);
  else { vec2 d = mode == 1 ? vec2(texel.x, 0.0) : vec2(0.0, texel.y); float w = 0.0; for(int i = -12; i <= 12; i++){ float k = exp(-float(i * i) / 50.0); s += texture(map, gl_FragCoord.xy * texel + d * float(i)).rgb * k; w += k; } s /= w; }
  color = vec4(s, 1.0); }`;
 // Display: camera curve on the rings, halation around hot highlights, floor as premultiplied shadow/light over the page background.
-const displayShader = `precision highp float; layout(location = 0) out vec4 color; uniform sampler2D objectMap, floorMap, bloomMap; uniform vec2 scale, photoSize; uniform int reach; uniform float opacity, bloom, grain, toneMappingExposure; uniform vec3 background;
+const displayShader = `precision highp float; layout(location = 0) out vec4 color; uniform sampler2D objectMap, floorMap, bloomMap, tintMap; uniform vec2 scale, photoSize; uniform int reach; uniform float opacity, bloom, grain, toneMappingExposure; uniform vec3 background;
 #define saturate(a) clamp(a, 0.0, 1.0)
 CAMERA_CURVE
 vec3 encode(vec3 c){ return mix(pow(max(c, 0.0), vec3(.41666)) * 1.055 - .055, c * 12.92, vec3(lessThanEqual(c, vec3(.0031308)))); }
+${ALLOY_GRADE}
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec4 tap(sampler2D map, vec2 p){ p -= .5; ivec2 i = ivec2(floor(p)), m = ivec2(photoSize) - 1; vec2 f = p - floor(p); return mix(mix(texelFetch(map, clamp(i, ivec2(0), m), 0), texelFetch(map, clamp(i + ivec2(1, 0), ivec2(0), m), 0), f.x), mix(texelFetch(map, clamp(i + ivec2(0, 1), ivec2(0), m), 0), texelFetch(map, clamp(i + 1, ivec2(0), m), 0), f.x), f.y); }
 void main(){
@@ -238,10 +243,11 @@ void main(){
   for(int y = -2; y <= 2; y++) for(int x = -2; x <= 2; x++){ vec4 s = texelFetch(floorMap, q + ivec2(x, y), 0); l += dot(s.rgb, vec3(.333)); w += s.a; } l /= max(w, 1e-4); w = 0.0;
   for(int y = -4; y <= 4; y++) for(int x = -4; x <= 4; x++){ vec4 s = texelFetch(floorMap, q + ivec2(x, y) * reach, 0); if(s.a < .02) continue; float e = (dot(s.rgb, vec3(.333)) / s.a - l) * 9.0; float k = s.a * exp(-float(x * x + y * y) / 10.0 - e * e); c += s.rgb / s.a * k; w += k; }
   if(w > 0.0) ground.rgb = c / w * ground.a; } vec3 glow = texture(bloomMap, uv).rgb * bloom;
- vec3 rgb = object.a > 1e-4 ? encode(saturate(CustomToneMapping(object.rgb / object.a + glow))) : vec3(0.0);
+ vec3 rgb = vec3(0.0);
+ if(object.a > 1e-4){ vec3 c = CustomToneMapping(object.rgb / object.a + glow); vec4 t = tap(tintMap, at); c *= alloyGrade(t.rgb / max(t.a, 1e-4), max(c.r, max(c.g, c.b))); rgb = encode(saturate(c)); }
  rgb = saturate(rgb + (hash(gl_FragCoord.xy) - .5) * grain) * object.a; float a = object.a;
  // Floor light relative to the open floor: below 1 it darkens the page background, above 1 it glows.
- if(ground.a > 1e-4){ vec3 r = max(ground.rgb / ground.a, 0.0); float gl = dot(r, vec3(.2126, .7152, .0722)); r *= pow(clamp(gl, .02, 1.0), .45); r = mix(r, vec3(1.0), smoothstep(.8, 1.0, gl) * (1.0 - smoothstep(1.0, 1.12, gl))); r = pow(r, vec3(.4545)); float lo = min(1.0, min(r.r, min(r.g, r.b))); a += ground.a * (1.0 - lo); rgb += ground.a * (r - lo) * background; }
+ if(ground.a > 1e-4){ vec3 r = max(ground.rgb / ground.a, 0.0); float gl = dot(r, vec3(.2126, .7152, .0722)); r *= pow(clamp(gl, .02, 1.0), 1.35); r = mix(r, vec3(1.0), smoothstep(.8, 1.0, gl) * (1.0 - smoothstep(1.0, 1.12, gl))); r = pow(r, vec3(.4545)); float gr = dot(r, vec3(.2126, .7152, .0722)); r = mix(vec3(gr), r, .3); r = min(r, vec3(1.0)) * mix(vec3(1.0), vec3(.93, .95, 1.14), 1.0 - min(gr, 1.0)); float lo = min(1.0, min(r.r, min(r.g, r.b))); a += ground.a * (1.0 - lo); rgb += ground.a * (r - lo) * background; }
  rgb += encode(glow) * .07 * (1.0 - object.a);
  color = vec4(min(rgb, vec3(1.0)), min(a, 1.0)) * opacity;
 }`;
@@ -253,7 +259,7 @@ const passMaterial = (fragmentShader, uniforms, extra = {}) => new THREE.RawShad
 
 export class RingPhoto {
  /** background: sRGB colour of the page behind the canvas; aperture in mm. */
- constructor(renderer, studio, {background = 0xf7f6f3, maxSamples = 640, aperture = .15, bloom = .045} = {}) {
+ constructor(renderer, studio, {background = 0xf7f6f3, maxSamples = 640, aperture = .02, bloom = .02} = {}) {
   const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
   const full = !!gl.getExtension('EXT_color_buffer_float'), small = matchMedia('(pointer: coarse)').matches; this.type = full ? THREE.FloatType : THREE.HalfFloatType;
   this.supported = renderer.capabilities.isWebGL2 !== false && (full || !!gl.getExtension('EXT_color_buffer_half_float')) && !sessionStorageGet('damla-photo-off') && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 && !/swiftshader|llvmpipe|basic render/i.test(name);
@@ -261,12 +267,12 @@ export class RingPhoto {
   if (!this.supported) return;
   this.scene = new THREE.Scene(); this.camera = new THREE.Camera(); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
   const vectors = () => Array.from({length: MAX_MATERIALS}, () => new THREE.Vector4());
-  this.trace = passMaterial(traceShader, {nodes: null, tris: null, attrs: null, prevObject: null, prevFloor: null, envMetal: null, envGem: null, finishMaps: null, reliefMaps: null,
-   mA: vectors(), mB: vectors(), mC: vectors(), mD: vectors(), camWorld: new THREE.Matrix4(), tanFov: new THREE.Vector2(), size: new THREE.Vector2(), focus: 80, aperture, floorY: 0, floorAlbedo: .68, floorGloss: .35, polish: 1,
+  this.trace = passMaterial(traceShader, {nodes: null, tris: null, attrs: null, prevObject: null, prevFloor: null, prevTint: null, envMetal: null, envGem: null, finishMaps: null, reliefMaps: null,
+   mA: vectors(), mB: vectors(), mC: vectors(), mD: vectors(), camWorld: new THREE.Matrix4(), tanFov: new THREE.Vector2(), size: new THREE.Vector2(), focus: 80, aperture, floorY: 0, floorAlbedo: .68, floorGloss: .35, polish: .4,
    irradiance: new THREE.Vector3(1, 1, 1), gemRotation: new THREE.Matrix3(), frame: 0, hasScene: 0, floorCentre: new THREE.Vector3()});
   const curve = THREE.ShaderChunk.tonemapping_pars_fragment.match(/vec3 CustomToneMapping\( vec3 color \) \{[\s\S]*?\n\}/)?.[0] || 'vec3 CustomToneMapping(vec3 c){ return c; }';
   // Crossfade: the live view underneath is scaled by (1 - opacity), independent of the photo's own alpha.
-  this.display = passMaterial(displayShader.replace('CAMERA_CURVE', () => curve), {objectMap: null, floorMap: null, bloomMap: null, scale: new THREE.Vector2(), photoSize: new THREE.Vector2(1, 1), reach: 1, opacity: 1, bloom, grain: .012, background: new THREE.Vector3(), toneMappingExposure: renderer.toneMappingExposure},
+  this.display = passMaterial(displayShader.replace('CAMERA_CURVE', () => curve), {objectMap: null, floorMap: null, bloomMap: null, tintMap: null, scale: new THREE.Vector2(), photoSize: new THREE.Vector2(1, 1), reach: 1, opacity: 1, bloom, grain: .012, background: new THREE.Vector3(), toneMappingExposure: renderer.toneMappingExposure},
    {transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendAlpha: 0});
   this.display.uniforms.background.value.set((background >> 16 & 255) / 255, (background >> 8 & 255) / 255, (background & 255) / 255);
   this.bright = passMaterial(bloomShader, {map: null, texel: new THREE.Vector2(), mode: 0, threshold: 1.3});
@@ -356,7 +362,7 @@ export class RingPhoto {
  }
  allocate(w, h) {
   if (this.w === w && this.h === h && this.targets) return; this.free(); this.w = w; this.h = h;
-  const make = () => new THREE.WebGLRenderTarget(w, h, {count: 2, type: this.type, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false});
+  const make = () => new THREE.WebGLRenderTarget(w, h, {count: 3, type: this.type, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false});
   const small = () => new THREE.WebGLRenderTarget(Math.ceil(w / 4), Math.ceil(h / 4), {type: THREE.HalfFloatType, depthBuffer: false});
   this.targets = [make(), make()]; this.bloomA = small(); this.bloomB = small(); this.restart();
  }
@@ -379,7 +385,7 @@ export class RingPhoto {
   u.camWorld.value.copy(camera.matrixWorld); u.tanFov.value.set(ty * camera.aspect, ty); u.size.value.set(this.w, this.h); u.focus.value = focus; u.aperture.value = this.aperture * (this.zoom ?? 1) ** 2; u.gemRotation.value.setFromMatrix4(camera.matrixWorldInverse);
   for (let n = 0, passes = this.tiles < 1 ? Math.min(8, Math.round(1 / this.tiles)) : 1; n < passes && !this.done; n++) {
    const [from, to] = this.samples % 2 ? [this.targets[1], this.targets[0]] : this.targets;
-   u.prevObject.value = from.textures[0]; u.prevFloor.value = from.textures[1]; u.frame.value = this.samples;
+   u.prevObject.value = from.textures[0]; u.prevFloor.value = from.textures[1]; u.prevTint.value = from.textures[2]; u.frame.value = this.samples;
    if (!this.tile) this.strips = Math.max(1, Math.round(this.tiles));
    const y0 = Math.floor(this.h * this.tile / this.strips), y1 = Math.floor(this.h * (this.tile + 1) / this.strips);
    this.pass(this.trace, to, this.strips > 1 ? [0, y0, this.w, y1 - y0] : null);
@@ -391,7 +397,7 @@ export class RingPhoto {
  show(opacity) {
   const source = this.targets[this.samples % 2], u = this.bright.uniforms; u.texel.value.set(1 / this.bloomA.width, 1 / this.bloomA.height);
   for (const [map, mode, to] of [[source.textures[0], 0, this.bloomA], [this.bloomA.texture, 1, this.bloomB], [this.bloomB.texture, 2, this.bloomA]]) { u.map.value = map; u.mode.value = mode; this.pass(this.bright, to); }
-  const d = this.display.uniforms; d.objectMap.value = source.textures[0]; d.floorMap.value = source.textures[1]; d.bloomMap.value = this.bloomA.texture; const full = this.renderer.getDrawingBufferSize(new THREE.Vector2()); d.scale.value.set(1 / full.x, 1 / full.y); d.photoSize.value.set(this.w, this.h); d.opacity.value = opacity; d.reach.value = this.samples < 160 ? 3 : this.samples < 640 ? 2 : 1; d.toneMappingExposure.value = this.renderer.toneMappingExposure;
+  const d = this.display.uniforms; d.objectMap.value = source.textures[0]; d.floorMap.value = source.textures[1]; d.bloomMap.value = this.bloomA.texture; d.tintMap.value = source.textures[2]; const full = this.renderer.getDrawingBufferSize(new THREE.Vector2()); d.scale.value.set(1 / full.x, 1 / full.y); d.photoSize.value.set(this.w, this.h); d.opacity.value = opacity; d.reach.value = this.samples < 160 ? 3 : this.samples < 640 ? 2 : 1; d.toneMappingExposure.value = this.renderer.toneMappingExposure;
   this.display.blendAlpha = opacity; this.pass(this.display, null);
  }
  /** After a lost context the photo mode stays off for this visit: the graphics chip may be too weak for it. */

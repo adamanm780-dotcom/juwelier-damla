@@ -51,6 +51,13 @@ Auftrag: 3D-Ringe in den Konfiguratoren „ultra realistisch“. Beide Konfigura
 - Rotgold-F0 kupfriger (nicht lachsrosa), Halo mit Metallplatte statt schwebender Steine, schlankere Zarge.
 - Versions-Kaskade: alle Konfigurator-Module tragen `?v=20261129-photo1`; bei Änderungen gemeinsam hochsetzen (`ring-photo.js` verweist auch auf `ring-bvh.js`).
 
+## Ergänzung vom 29. November 2026 (2) – Look der Schwarz-Referenz
+
+Nutzerauftrag: Ringe „genauso realistisch wie konfigurator.schwarz-trauringe.de“. Nur Look nachgebildet, keine Assets oder Marken übernommen.
+- `tentLight` in `ring-studio.js` (`METAL_STUDIO.tent`): große Verlaufsflächen mit feinen dunklen Nähten; ersetzt die Streifenlichter. Die ältere Regel „keine harte Horizontlinie“ gilt damit nicht mehr.
+- `ALLOY_GRADE` in `ring-optics.js`: Legierungston je Helligkeit, an Referenzpixeln gemessen (Lichter creme, Mitten Legierung, Tiefen warm-braun). Prüfen mit `.cache/damla-ring-qa/tone.py`.
+- Trauring-Pose: Ringe eng beieinander, rechter Ring fast frontal, Stein mittig (`poseFor`, `SPIN`); beide schwenken gleichsinnig, damit sie sich nie durchdringen. Bündige Steinfassung (`flushRim`), Feingehaltsstempel innen (`fineness`), kühler Schatten nach vorn, weißer Bühnenhintergrund.
+
 ## Shop-Vitrine (25.10.2026)
 - `shop.html#vitrine`: 19 echte Ringe aus dem Laden, Daten in `vitrine.json` (aus Etiketten-Fotos, Paket `Ringe_ImageGen_57_Bilder.zip`), Bilder `assets/vitrine/ring-NN-{a,b,c}[-s].webp` (a=frontal, b=links, c=rechts), Logik `assets/vitrine.js`.
 - Unsichere Werte (Ring 1 + 18 Mittelstein) bleiben weg; Handschriftlicher Preis geht IMMER vor Etikettpreis (User 25.10.). Nr. 10 = 2850, Nr. 19 = 2900 (Foto Z1-089, im ZIP falsch Ring 17 zugeordnet). Nr. 4/6/7 = Aufdruck 3408/3645/3786 € (vom User bestätigt). Ohne Preis: 11, 12.
