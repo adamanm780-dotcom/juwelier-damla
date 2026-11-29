@@ -49,7 +49,9 @@ function f82FromColor(c) {
  * deep tones turn to warm tan. alloyGrade returns the factor for a colour that already carries one bounce of tint. */
 export const ALLOY_GRADE = `vec3 alloyGrade( vec3 t, float p ){
 	float e = p < 0.36 ? mix( 2.9, 1.95, clamp( ( p - 0.1 ) / 0.26, 0.0, 1.0 ) ) : p < 0.66 ? mix( 1.95, 1.37, ( p - 0.36 ) / 0.30 ) : mix( 1.37, 0.16, clamp( ( p - 0.66 ) / 0.29, 0.0, 1.0 ) );
-	return pow( max( t, vec3( 0.02 ) ), vec3( e - 1.0 ) );
+	vec3 g = pow( max( t, vec3( 0.02 ) ), vec3( e - 1.0 ) );
+	g.g *= 1.0 + 0.04 * smoothstep( 0.72, 0.9, p ) * ( 1.0 - smoothstep( 0.92, 0.99, p ) ) * smoothstep( 0.7, 0.77, t.g ) * step( t.b, 0.97 ); // yellow golds: lemon-cream, not peach
+	return g;
 }`;
 export const OPTICS = {edgeTint: .12, boreGain: 1, boreFeather: .12, chromaLift: .1};
 function alloyChroma(c) { const max = Math.max(c.r, c.g, c.b); return max > 0 ? (max - Math.min(c.r, c.g, c.b)) / max : 0; }

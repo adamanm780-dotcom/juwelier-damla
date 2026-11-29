@@ -120,7 +120,7 @@ vec3 tentLight(vec3 d){
  float a = abs(s), lean = 34.0 * sin(radians(phi * .9)) * (1.0 - smoothstep(80.0, 150.0, abs(phi)));
  float slant = a - (s > 0.0 ? 46.0 + .42 * lean : 44.0 - .5 * lean);
  float tilt = a - 60.0, g = s > 0.0 ? phi - 8.0 - .7 * tilt : phi + 4.0 + .75 * tilt;
- float side = g > 0.0 ? mix(1.5, .82, smoothstep(6.0, 70.0, g)) - .22 * smoothstep(58.0, 100.0, g) : mix(.58, 1.35, pow(smoothstep(0.0, -46.0, g), .7));
+ float side = g > 0.0 ? mix(1.5, .82, smoothstep(6.0, 70.0, g)) - .12 * smoothstep(58.0, 100.0, g) : mix(.58, 1.35, pow(smoothstep(0.0, -46.0, g), .7));
  side = mix(mix(side, .9, smoothstep(95.0, 140.0, abs(phi))), .22, smoothstep(140.0, 168.0, abs(phi)));
  side *= mix(1.0, .8, smoothstep(60.0, 88.0, a));
  float wall = smoothstep(-.5, .5, slant);
