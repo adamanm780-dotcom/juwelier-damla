@@ -20,7 +20,7 @@ export const METAL_STUDIO = {
  // Strip-light jewellery set: a lit tent with a seamless sweep, a key side (left) of five tall strip boxes and a fill
  // side (right) of two strips plus one broad graded box, long low strips for the bore, a curved overhead strip, and
  // soft black cards between the strips. Graded diffusion and fading ends keep every reflection soft-edged.
- sky: [.38, .38, .38], horizon: [.17, .167, .162], floor: [.8, .78, .74], floorEdge: .1, skyCurve: .6, nadir: [.4, .42],
+ sky: [.38, .38, .38], horizon: [.17, .166, .158], floor: [.8, .78, .74], floorEdge: .42, skyCurve: .6, nadir: [.4, .42],
  panels: [
   {az: 180, el: 66, w: 110, h: 60, i: 1.4, soft: .6, falloff: .5, color: [1, .99, .975]},
   {band: 1, az: 180, el: 48, w: 210, h: 7, i: 2.0, soft: .5, falloff: .2, fade: .3, color: [1, .99, .975]},
@@ -49,19 +49,26 @@ export const METAL_STUDIO = {
 
 /** Diamonds need small, very bright sources on a dark room for crisp facet contrast and fire. */
 export const DIAMOND_STUDIO = {
- sky: [.03, .03, .033], horizon: [.01, .01, .011], floor: [.10, .095, .09], floorEdge: .05, skyCurve: 1,
+ // A lit dome with the lens as the dark centre: a ring of boxes close around the camera feeds the light return of the
+ // pavilion mains, smaller hard sources further out give sparkle and fire, the gaps between them the facet contrast.
+ sky: [.34, .34, .35], horizon: [.12, .12, .125], floor: [.2, .195, .19], floorEdge: .3, skyCurve: .8,
  panels: [
-  {az: 0, el: 40, w: 40, h: 22, i: 16, soft: .25, falloff: .3, color: [1, 1, 1]},
-  {az: 0, el: 70, w: 50, h: 30, i: 20, soft: .25, falloff: .3, color: [1, .99, .98]},
-  {az: -60, el: 30, w: 16, h: 44, i: 21.6, soft: .2, falloff: .3, color: [1, .98, .96]},
-  {az: 60, el: 30, w: 16, h: 44, i: 21.6, soft: .2, falloff: .3, color: [.97, .99, 1]},
-  {az: -120, el: 40, w: 22, h: 22, i: 12, soft: .2, falloff: .2, color: [1, 1, 1]},
-  {az: 120, el: 40, w: 22, h: 22, i: 12, soft: .2, falloff: .2, color: [1, 1, 1]},
-  {az: 180, el: 12, w: 40, h: 18, i: 9, soft: .25, falloff: .2, color: [1, 1, 1]},
-  {az: -30, el: -8, w: 20, h: 8, i: 5, soft: .3, falloff: .2, color: [1, .98, .95]},
-  {az: 30, el: -8, w: 20, h: 8, i: 5, soft: .3, falloff: .2, color: [1, .98, .95]}
+  {az: 0, el: 34, w: 46, h: 22, i: 8, soft: .25, falloff: .3, color: [1, 1, 1]},
+  {az: 0, el: 70, w: 50, h: 30, i: 11, soft: .25, falloff: .3, color: [1, .99, .98]},
+  {az: -32, el: 6, w: 16, h: 40, i: 6.5, soft: .3, falloff: .3, color: [1, .99, .98]},
+  {az: 32, el: 6, w: 16, h: 40, i: 6.5, soft: .3, falloff: .3, color: [.99, .995, 1]},
+  {az: 0, el: -27, w: 38, h: 14, i: 4.5, soft: .3, falloff: .3, color: [1, 1, 1]},
+  {az: -64, el: 30, w: 14, h: 44, i: 17, soft: .2, falloff: .3, color: [1, .98, .96]},
+  {az: 64, el: 30, w: 14, h: 44, i: 17, soft: .2, falloff: .3, color: [.97, .99, 1]},
+  {az: -62, el: -22, w: 18, h: 16, i: 6, soft: .25, falloff: .3, color: [1, .98, .95]},
+  {az: 62, el: -22, w: 18, h: 16, i: 6, soft: .25, falloff: .3, color: [.97, .99, 1]},
+  {az: -120, el: 40, w: 22, h: 22, i: 10, soft: .2, falloff: .2, color: [1, 1, 1]},
+  {az: 120, el: 40, w: 22, h: 22, i: 10, soft: .2, falloff: .2, color: [1, 1, 1]},
+  {az: 180, el: 12, w: 40, h: 18, i: 7, soft: .25, falloff: .2, color: [1, 1, 1]},
+  {az: -20, el: -52, w: 12, h: 12, i: 7, soft: .3, falloff: .2, color: [1, .98, .95]},
+  {az: 24, el: 52, w: 8, h: 8, i: 24, soft: .2, falloff: .2, color: [1, .99, .97]}
  ],
- flags: [{az: 0, el: 0, w: 16, h: 16, dark: .97, soft: .35}]
+ flags: [{az: 0, el: 0, w: 18, h: 18, dark: .94, soft: .35}]
 };
 
 const vertexShader = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -200,7 +207,7 @@ export function createRingStudio(renderer, {metal = METAL_STUDIO, diamond = DIAM
  const metalCube = renderCube(renderer, metal, size);
  const pmrem = new THREE.PMREMGenerator(renderer);
  const filtered = pmrem.fromCubemap(metalCube.texture);
- pmrem.dispose(); metalCube.dispose();
+ pmrem.dispose();
  const diamondCube = renderCube(renderer, diamond, Math.min(size, 512));
- return {metal: filtered.texture, diamond: diamondCube.texture, dispose() { filtered.dispose(); diamondCube.dispose(); }};
+ return {metal: filtered.texture, sharp: metalCube.texture, diamond: diamondCube.texture, dispose() { filtered.dispose(); metalCube.dispose(); diamondCube.dispose(); }};
 }

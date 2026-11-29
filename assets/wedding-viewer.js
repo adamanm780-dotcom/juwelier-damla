@@ -1,16 +1,18 @@
-import {isTension,closedTensionGeometry,stoneChannels,channelDisplacement,stoneFrame,stoneSeats,seatDisplacement,smoothRingSeams} from './wedding-settings.js?v=20260929-real2';
+import {isTension,closedTensionGeometry,stoneChannels,channelDisplacement,stoneFrame,stoneSeats,seatDisplacement,smoothRingSeams} from './wedding-settings.js?v=20261129-photo1';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/OrbitControls.js';
 import {GLTFLoader} from 'three/GLTFLoader.js';
-import {loadJewelry,weddingGeometry,createStudio,diamondMesh} from './jewelry-studio.js?v=20260929-real2';
+import {loadJewelry,weddingGeometry,createStudio,diamondMesh} from './jewelry-studio.js?v=20261129-photo1';
 import {sampleRingProfile} from './wedding-materials.js?v=20260921-blender2';
-import {metalMaterial,metalColor} from './wedding-finishes.js?v=20260929-real4';
-import {createRingStudio,applyCameraResponse} from './ring-studio.js?v=20260929-real5';
-import {enhanceMetal,syncRingOptics,metalF82} from './ring-optics.js?v=20260929-real4';
-import {engravingMaps,engravedMetal,faceInward} from './engraving.js?v=20260929-real3';
-import {ContactShadows} from './contact-shadow.js?v=20260929-real2';
+import {metalMaterial,metalColor} from './wedding-finishes.js?v=20261129-photo1';
+import {createRingStudio,applyCameraResponse} from './ring-studio.js?v=20261129-photo1';
+import {enhanceMetal,syncRingOptics,metalF82} from './ring-optics.js?v=20261129-photo1';
+import {engravingMaps,engravedMetal,faceInward} from './engraving.js?v=20261129-photo1';
+import {RingPhoto} from './ring-photo.js?v=20261129-photo1';
+import {ContactShadows} from './contact-shadow.js?v=20261129-photo1';
 import {METALS,GEM_COLORS,FONTS,engravingFont,clone} from './wedding-catalog.js?v=4';
 import {effectiveDivision,stoneSize,count,OPTIONS,STONE_DATA,PROFILES} from './wedding-state.js?v=4';
+const PHOTO_FADE=[14,90];
 const TAU=Math.PI*2,up=new THREE.Vector3(0,1,0),FRAME_MARGIN=1.05;
 
 const fontStyle=engravingFont;
@@ -42,11 +44,12 @@ export class WeddingViewer{
   this.camera=new THREE.PerspectiveCamera(32,this.stage.clientWidth/this.stage.clientHeight,.1,600);this.camera.position.set(5,24,82);
   this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.08;this.controls.enablePan=false;this.controls.autoRotateSpeed=.65;this.controls.minPolarAngle=Math.PI*.12;this.controls.maxPolarAngle=Math.PI*.68;
   this.group=new THREE.Group();this.scene.add(this.group);this.contact=new ContactShadows(this.renderer);this.scene.add(this.contact.plane);
+  if(studio.sharp)try{this.photo=new RingPhoto(this.renderer,studio,{background:0xf7f6f3});}catch(error){console.warn('Fotomodus:',error);}
   // Large studio sources provide metal reflections without pin-point highlights.
   new ResizeObserver(()=>this.resize()).observe(this.stage);new IntersectionObserver(([e])=>this.visible=e.isIntersecting).observe(this.stage);
-  this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.renderer.setAnimationLoop(null);const note=document.querySelector('#kfWebglHinweis');note.dataset.text??=note.textContent;note.textContent='Die 3D-Ansicht wird wiederhergestellt …';note.hidden=false;});
+  this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.photo?.contextLost();this.renderer.setAnimationLoop(null);const note=document.querySelector('#kfWebglHinweis');note.dataset.text??=note.textContent;note.textContent='Die 3D-Ansicht wird wiederhergestellt …';note.hidden=false;});
   this.renderer.domElement.addEventListener('webglcontextrestored',()=>this.restore());
-  this.renderer.setAnimationLoop(time=>this.tick(time));this.ready=true;
+  if(this.photo?.supported)this.rotating=false;this.renderer.setAnimationLoop(time=>this.tick(time));this.ready=true;
  }
  update(state,fit=false){if(!this.ready)return;this.pending={state:clone(state),fit};if(this.updateRequested)return;this.updateRequested=true;requestAnimationFrame(()=>{this.updateRequested=false;const next=this.pending;this.build(next.state,next.fit);});}
  build(state,fit){
@@ -61,7 +64,7 @@ export class WeddingViewer{
   for(let i=0;i<state.rings.length;i++){const ring=this.rings[i];ring.quaternion.copy(ring.userData.basePose);ring.position.set(0,0,0);ring.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(ring,true),sign=state.rings.length===1?0:i===0?-1:1;const x=sign*((bounds.max.x-bounds.min.x)/2+2.2),z=i===0?-1:1.6;ring.position.set(x,-bounds.min.y,z);ring.updateMatrixWorld(true);}
   const bounce=new THREE.Color(0,0,0),worn=state.rings.filter(Boolean);for(const k of worn)bounce.add(metalColor(k.metals[0]).multiplyScalar(1/worn.length));this.contact.setBounce(bounce);
   this.contact.fit(new THREE.Box3().setFromObject(this.group,true),0);this.contactDirty=true;
-  this.fit(fit||!this.hasFrame);this.dirty=true;
+  this.photo?.invalidate();this.fit(fit||!this.hasFrame);this.dirty=true;
  }
  profileIcon(id){if(id==='PB08')return '<svg viewBox="0 0 76 32" aria-hidden="true"><circle cx="38" cy="16" r="12"/></svg>';const rows=this.contours.get(id);if(!rows)return '';const path=rows.map(([y,r],i)=>(i?'L':'M')+(8+(y+2.25)*13.33).toFixed(2)+' '+(26-(r-9)*11).toFixed(2)).join(' ')+'Z';return `<svg viewBox="0 0 76 32" aria-hidden="true"><path d="${path}"/></svg>`;}
  sectionDiagram(k){const rows=this.contours.get(k.profile);if(!rows)return '';const scale=Math.min(31,180/k.width),x0=(250-k.width*scale)/2,y0=80;const path=rows.map(([y,r],i)=>(i?'L':'M')+(x0+(y/4.5+.5)*k.width*scale).toFixed(2)+' '+(y0-(r-9)/1.7*k.height*scale).toFixed(2)).join(' ')+'Z';return `<svg viewBox="0 0 250 95" aria-label="Querschnitt ${k.profile}"><path d="${path}" fill="#d8c2a0" stroke="#9e7e4d" stroke-width="1"/><path d="M${x0} 89H${250-x0}" stroke="#aaa08f" stroke-width=".6"/></svg>`;}
@@ -242,9 +245,32 @@ export class WeddingViewer{
   this.fitDistance=distance;this.controls.target.copy(center);this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;
   this.camera.position.copy(center).addScaledVector(offset,distance*zoom);this.controls.update();
  }
- tick(time){if(!this.ready||document.hidden||!this.visible||time-this.lastTime<32)return;const dt=Math.min((time-this.lastTime)/1000,.1);this.lastTime=time;this.controls.autoRotate=false;if(this.rotating){this.motionPhase+=dt*.23;this.rings.forEach((ring,i)=>{if(!ring)return;const angle=Math.sin(this.motionPhase)*(i===0?.18:-.22);ring.quaternion.copy(ring.userData.basePose).premultiply(this.motionQuaternion.setFromAxisAngle(this.motionAxis,angle));});this.dirty=true;}const changed=this.controls.update(dt);if(!changed&&!this.dirty&&this.hasFrame)return;// The sway moves the rings by ~0.1° per frame; the blurred height map need not follow every frame.
-  if(this.contactDirty||!this.hasFrame||(this.rotating&&++this.shadowTick%4===0)){this.scene.updateMatrixWorld();this.contact.update(this.scene);this.contactDirty=false;}this.renderer.render(this.scene,this.camera);this.dirty=false;this.hasFrame=true;this.stage.classList.add('is-bereit');}
+ tick(time){
+  if(!this.ready||document.hidden||!this.visible)return;
+  const photo=this.photo;
+  // At rest the photo renderer takes every frame; the live view below is drawn at 30 fps.
+  if(!this.rotating&&!this.dirty&&this.hasFrame){this.controls.update(0);if(!this.moved()){this.develop(time);return;}this.dirty=true;}
+  if(time-this.lastTime<32)return;
+  const dt=Math.min((time-this.lastTime)/1000,.1);this.lastTime=time;this.controls.autoRotate=false;
+  if(this.rotating){this.motionPhase+=dt*.23;this.rings.forEach((ring,i)=>{if(!ring)return;const angle=Math.sin(this.motionPhase)*(i===0?.18:-.22);ring.quaternion.copy(ring.userData.basePose).premultiply(this.motionQuaternion.setFromAxisAngle(this.motionAxis,angle));});this.dirty=true;photo?.invalidate();}
+  this.controls.update(dt);
+  // The sway moves the rings by ~0.1 degrees per frame; the blurred height map need not follow every frame.
+  if(this.contactDirty||!this.hasFrame||(this.rotating&&++this.shadowTick%4===0)){this.scene.updateMatrixWorld();this.contact.update(this.scene);this.contactDirty=false;}
+  this.renderer.render(this.scene,this.camera);this.dirty=false;this.hasFrame=true;this.restTime=time;(this.still??={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()}).position.copy(this.camera.position);this.still.quaternion.copy(this.camera.quaternion);photo?.restart();this.stage.classList.add('is-bereit');
+ }
+ // Visible camera movement since the last live frame (the controls also report sub-pixel settling).
+ moved(){const s=this.still,c=this.camera;return !s||s.position.distanceToSquared(c.position)>1e-6*c.position.lengthSq()*.01||s.quaternion.angleTo(c.quaternion)>2e-4;}
+ // Still image: wait a moment, hand the pose to the photo renderer, then fade its converging picture in.
+ develop(time){
+  const photo=this.photo;if(!photo?.supported||time-this.restTime<140)return;
+  photo.request(this.group,0);if(!photo.active||photo.done)return;
+  const focus=this.focusDistance(),before=photo.samples;photo.sample(this.camera,focus);
+  if(photo.samples!==before&&photo.samples>=PHOTO_FADE[0]&&(photo.done||time-(this.presented||0)>(photo.samples<PHOTO_FADE[1]?120:400))){this.presented=time;this.present();}
+ }
+ present(){const photo=this.photo,[a,b]=PHOTO_FADE;this.renderer.render(this.scene,this.camera);photo.show(THREE.MathUtils.smoothstep(photo.samples,a-1,b));this.stage.dataset.photo=photo.samples;}
+ // Focus on the front third of the rings, where the stones and the outer faces are; zooming in closes the aperture.
+ focusDistance(){const dir=this.camera.getWorldDirection(new THREE.Vector3()),size=new THREE.Box3().setFromObject(this.group).getSize(new THREE.Vector3()),distance=this.controls.target.clone().sub(this.camera.position).dot(dir),zoom=this.fitDistance?Math.min(1,distance/this.fitDistance):1;this.photo.zoom=zoom;return Math.max(5,distance-Math.min(size.z,size.y)*.28*zoom);}
  view(name){if(name==='rotate'){this.rotating=!this.rotating;this.contactDirty=true;this.dirty=true;return;}if(name==='in'||name==='out'){const offset=this.camera.position.clone().sub(this.controls.target);offset.multiplyScalar(name==='in'?.86:1.16);offset.clampLength(this.controls.minDistance,this.controls.maxDistance);this.camera.position.copy(this.controls.target).add(offset);}else{const views={hero:[5,14,82],front:[0,2,82],side:[80,16,8],inside:[-25,50,60]},direction=new THREE.Vector3(...views[name]).normalize(),zoom=this.fitDistance?THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target)/this.fitDistance,.48,2.6):1,distance=this.fitDistanceFor(direction,this.controls.target);if(distance>0){this.fitDistance=distance;this.controls.minDistance=distance*.48;this.controls.maxDistance=distance*2.6;this.camera.position.copy(this.controls.target).addScaledVector(direction,distance*zoom);}}this.controls.update();this.dirty=true;}
- snapshot(){if(!this.ready)return'';this.renderer.render(this.scene,this.camera);return this.renderer.domElement.toDataURL('image/png');}
+ snapshot(){if(!this.ready)return'';if(this.photo?.active&&this.photo.samples>=PHOTO_FADE[1]&&!this.rotating)this.present();else this.renderer.render(this.scene,this.camera);return this.renderer.domElement.toDataURL('image/png');}
  download(){const a=document.createElement('a');a.download='damla-trauringe.png';a.href=this.snapshot();a.click();}
 }

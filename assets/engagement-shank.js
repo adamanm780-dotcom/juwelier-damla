@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { surfaceMaps, roughness as FINISH_ROUGHNESS } from './wedding-finishes.js?v=20260929-real4';
-import { stoneMesh } from './engagement-stones.js?v=20260930-er3';
+import { surfaceMaps, roughness as FINISH_ROUGHNESS } from './wedding-finishes.js?v=20261129-photo1';
+import { stoneMesh } from './engagement-stones.js?v=20261129-photo1';
 // The shank: a procedural sweep around the finger with a chosen cross-section profile, width and form, plus
 // cathedral shoulders, pavé, channel walls and milgrain. Ring space: y up, band axis z, x to the right; the
 // angle theta runs from the top (theta = 0) towards +x. Units mm; the inner radius ri is the ring size.
@@ -99,7 +99,7 @@ export function buildShank(s,ctx,head){
     const split=.95,spread=Math.max(W*.3,(head.extentZ??2*head.r)*.5-W/4),lift=Math.max(0,head.seat-.35*head.r-R);
     add(sweep({profile,theta0:split,theta1:Math.PI*2-split,closed:false,width:()=>W,thick:()=>T,ri,steps:300}));
     const k=th=>smooth(0,1,1-Math.abs(th)/split),up=th=>lift*smooth(.3,1,k(th)),strand=(th,side)=>({r:ri+up(th)+T*(1-.12*k(th)),z:side*(W/4+spread*k(th)),w:W/2*(1-.08*k(th))});
-    for(const side of [-1,1])add(sweep({profile,theta0:-split-.04,theta1:split+.04,closed:false,width:th=>strand(th,side).w,thick:th=>T*(1-.12*k(th)),rise:up,zShift:th=>strand(th,side).z,ri,steps:160}));
+    for(const side of [-1,1])add(sweep({profile,theta0:-split-.2,theta1:split+.2,closed:false,width:th=>strand(th,side).w*(1-.12*smooth(split-.02,split+.16,Math.abs(th))),thick:th=>T*(1-.12*k(th))-.16*smooth(split-.02,split+.16,Math.abs(th)),rise:th=>up(th)+.06*smooth(split-.02,split+.16,Math.abs(th)),zShift:th=>strand(th,side).z,ri,steps:160}));
     topAt=(th,side)=>side?strand(th,side):{r:R,z:0,w:W};
   }else if(s.shank==='bypass'){
     // Bypass: the band ends run past the head on either side, offset along the finger.

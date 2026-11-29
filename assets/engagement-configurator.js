@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/OrbitControls.js';
-import { loadJewelry, weddingGeometry, createStudio, metalMaterial } from './jewelry-studio.js?v=20260929-real2';
-import * as S from './engagement-state.js?v=20260930-er3';
-import { createRingStudio, applyCameraResponse } from './ring-studio.js?v=20260929-real5';
-import { enhanceMetal, syncRingOptics, metalF0, metalF82 } from './ring-optics.js?v=20260929-real4';
-import { ContactShadows } from './contact-shadow.js?v=20260929-real2';
-import { engravingMaps, engravedMetal, faceInward } from './engraving.js?v=20260929-real3';
-import { CUT, diameter, libraryState, loadLibrary, accentOptics } from './engagement-stones.js?v=20260930-er3';
-import { buildHead, requiredCuts, sideCutOf, secondCutOf } from './engagement-head.js?v=20260930-er3';
-import { buildShank, shankTop } from './engagement-shank.js?v=20260930-er3';
+import { loadJewelry, weddingGeometry, createStudio, metalMaterial } from './jewelry-studio.js?v=20261129-photo1';
+import * as S from './engagement-state.js?v=20261129-photo1';
+import { createRingStudio, applyCameraResponse } from './ring-studio.js?v=20261129-photo1';
+import { enhanceMetal, syncRingOptics, metalF0, metalF82 } from './ring-optics.js?v=20261129-photo1';
+import { RingPhoto } from './ring-photo.js?v=20261129-photo1';
+import { ContactShadows } from './contact-shadow.js?v=20261129-photo1';
+import { engravingMaps, engravedMetal, faceInward } from './engraving.js?v=20261129-photo1';
+import { CUT, diameter, libraryState, loadLibrary, accentOptics } from './engagement-stones.js?v=20261129-photo1';
+import { buildHead, requiredCuts, sideCutOf, secondCutOf } from './engagement-head.js?v=20261129-photo1';
+import { buildShank, shankTop } from './engagement-shank.js?v=20261129-photo1';
 
 const $=id=>document.getElementById(id);
 const format=n=>n.toLocaleString('de-DE',{maximumFractionDigits:2});
@@ -23,6 +24,7 @@ let state=fromHash()??S.defaults();
 const PRIVATE_KEY='damla-er-private',SAVED_KEY='damla-er-saved';
 let priv={proposal:false,date:'',budget:'open',note:''};
 try{priv={...priv,...JSON.parse(localStorage.getItem(PRIVATE_KEY)||'{}')};}catch{}
+let photo=null,restTime=0,presented=0,fitDistance=0;const PHOTO_FADE=[14,90],still={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()};
 let renderer,scene,camera,controls,studio,models,ring,contact,ready=false,rotation=false,visible=true,scheduled=false,dirty=true;
 const stage=$('erStage'),waiting=new Set();
 
@@ -238,7 +240,7 @@ function buildRing(){
   metal.dispose();headMetal.dispose();
   // The ring stands on the studio floor: contact line where the band touches, soft shadow around it.
   ring.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(ring,true);contact.fit(bounds,bounds.min.y);contact.setBounce(shankTone);scene.updateMatrixWorld();contact.update(scene);
-  dirty=true;
+  ring.userData.floorY=bounds.min.y;photo?.invalidate();dirty=true;
   stage.setAttribute('aria-label',`3D-Ansicht: ${S.arrangements[s.arrangement][0]}, ${S.settings[s.setting][0]}, ${S.cuts[s.cut]}, ${format(s.carat)} Karat ${S.stones[s.stone][0]}, ${S.metals[s.metal][0]}, Schiene ${S.shanks[s.shank][0]}`);
 }
 function fit(view='hero'){
@@ -247,7 +249,7 @@ function fit(view='hero'){
   const distance=Math.max(size.y,size.x/aspect)*1.24/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   controls.target.copy(target);
   const direction=view==='top'?new THREE.Vector3(.05,1,.06):view==='side'?new THREE.Vector3(1,.2,.02):new THREE.Vector3(.65,.48,1);
-  camera.position.copy(target).add(direction.normalize().multiplyScalar(distance));controls.minDistance=distance*.38;controls.maxDistance=distance*1.8;controls.update();
+  camera.position.copy(target).add(direction.normalize().multiplyScalar(distance));fitDistance=distance;controls.minDistance=distance*.38;controls.maxDistance=distance*1.8;controls.update();
 }
 async function start(){
   try{
@@ -258,19 +260,35 @@ async function start(){
     applyCameraResponse(renderer);
     renderer.outputColorSpace=THREE.SRGBColorSpace;stage.append(renderer.domElement);renderer.domElement.setAttribute('aria-hidden','true');
     scene=new THREE.Scene();makeStudio();contact=new ContactShadows(renderer,{softHeight:14,softOpacity:.38});scene.add(contact.plane);
-    camera=new THREE.PerspectiveCamera(32,1,.1,400);controls=new OrbitControls(camera,renderer.domElement);controls.addEventListener('change',()=>{dirty=true;});controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=.08;controls.autoRotateSpeed=.65;
+    if(studio.sharp)try{photo=new RingPhoto(renderer,studio,{background:0xf5f3ef});}catch(error){console.warn('Fotomodus:',error);}
+    camera=new THREE.PerspectiveCamera(32,1,.1,400);controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=.08;controls.autoRotateSpeed=.65;
     // Keep the chosen rotation mode during wheel, pinch and button zoom.
     ready=true;buildRing();
     new ResizeObserver(()=>{camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight);fit();dirty=true;}).observe(stage);
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;}).observe(stage);
     renderer.setAnimationLoop(loop);
-    renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;renderer.setAnimationLoop(null);fallback();});
+    renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();photo?.contextLost();ready=false;renderer.setAnimationLoop(null);fallback();});
     renderer.domElement.addEventListener('webglcontextrestored',restore);
     document.querySelectorAll('[data-er-view]').forEach(b=>b.disabled=false);$('erImage').disabled=false;
   }catch(error){console.error('Ringansicht',error);ready=false;renderer?.setAnimationLoop(null);fallback();}
 }
 function makeStudio(){try{studio=createRingStudio(renderer);}catch(error){console.warn('Studiolicht:',error);studio=createStudio(renderer);}scene.environment=studio.metal;}
-function loop(){if(document.hidden||!visible)return;controls.autoRotate=rotation;const moved=controls.update();if(!moved&&!dirty)return;dirty=false;renderer.render(scene,camera);stage.classList.add('is-bereit');}
+function loop(time=performance.now()){
+  if(document.hidden||!visible)return;controls.autoRotate=rotation;controls.update();
+  const moved=still.position.distanceToSquared(camera.position)>1e-8*camera.position.lengthSq()||still.quaternion.angleTo(camera.quaternion)>2e-4;
+  if(!moved&&!dirty&&!rotation){develop(time);return;}
+  dirty=false;renderer.render(scene,camera);stage.classList.add('is-bereit');restTime=time;still.position.copy(camera.position);still.quaternion.copy(camera.quaternion);photo?.restart();
+}
+// At rest the photo renderer (ring-photo.js) develops the picture and fades it in over the live view.
+function develop(time){
+  if(!photo?.supported||!ring||time-restTime<140)return;
+  photo.request(ring,ring.userData.floorY);if(!photo.active||photo.done)return;
+  const distance=camera.position.distanceTo(controls.target),before=photo.samples;photo.zoom=fitDistance?Math.min(1,distance/fitDistance):1;
+  photo.sample(camera,Math.max(5,distance-4*photo.zoom));
+  if(photo.samples!==before&&photo.samples>=PHOTO_FADE[0]&&(photo.done||time-presented>(photo.samples<PHOTO_FADE[1]?120:400))){presented=time;present();}
+}
+function present(){renderer.render(scene,camera);photo.show(THREE.MathUtils.smoothstep(photo.samples,PHOTO_FADE[0]-1,PHOTO_FADE[1]));stage.dataset.photo=photo.samples;}
+const photoReady=()=>photo?.active&&photo.samples>=PHOTO_FADE[1]&&!rotation&&!dirty;
 // After a lost WebGL context the browser hands back an empty one: three re-uploads meshes and textures
 // by itself, but rendered environments are gone, so the studio and the ring are rebuilt.
 function restore(){
@@ -282,6 +300,7 @@ function fallback(){stage.hidden=true;$('erFallback').hidden=false;$('erImage').
 function rotationLabel(){const b=document.querySelector('[data-er-view="rotate"]');b.textContent=rotation?'Drehung pausieren':'Drehung starten';b.setAttribute('aria-pressed',String(rotation));}
 function snapshot(width=0){
   if(!ready)return null;const ratio=renderer.getPixelRatio();
+  if(photoReady()){present();const src=renderer.domElement;if(!width)return src.toDataURL('image/png');const canvas=document.createElement('canvas');canvas.width=width;canvas.height=Math.round(width*src.height/src.width);const c=canvas.getContext('2d');c.fillStyle='#f5f3ef';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(src,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.85);}
   try{renderer.setPixelRatio(Math.min(ratio*2,3));renderer.render(scene,camera);const full=renderer.domElement.toDataURL('image/png');if(!width)return full;
     const canvas=document.createElement('canvas'),src=renderer.domElement;canvas.width=width;canvas.height=Math.round(width*src.height/src.width);canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.82);}
   finally{renderer.setPixelRatio(ratio);renderer.render(scene,camera);}
