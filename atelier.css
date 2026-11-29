@@ -210,7 +210,7 @@
 .wc-steps{grid-template-columns:repeat(var(--steps,6),1fr)}
 .wc-ring-tabs{overflow-x:auto;justify-content:flex-start}.wc-ring-tabs button{min-width:84px;overflow:hidden;text-overflow:ellipsis}
 .wc-ring-part{padding:14px 16px 2px;margin:0 0 14px;background:#faf8f4;border:1px solid var(--wc-line);border-radius:4px}.wc-ring-part>.wc-label{margin:0 0 4px}
-.wc-dialog{margin:auto}.wc-dialog-close{min-width:44px;min-height:44px}.wc-dialog.is-wide{width:min(860px,calc(100vw - 30px))}
+.wc-dialog{margin:auto}.wc-dialog h2{line-height:1.35;margin-bottom:6px}.wc-dialog-close{min-width:44px;min-height:44px}.wc-dialog.is-wide{width:min(860px,calc(100vw - 30px))}
 .wc-ring-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:18px 0 24px}
 .wc-ring-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px 10px;border:1px solid var(--wc-line);border-radius:4px;background:#faf8f4;font-size:14px}
 .wc-ring-card>div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.wc-dialog .wc-ring-card button:not(.wc-dialog-close){margin:0;padding:8px 10px;font-size:13px;min-height:40px}
@@ -219,7 +219,7 @@
 .wc-dialog .wc-ring-types button{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin:0;padding:18px 14px}.wc-ring-types strong{font-weight:500;font-size:15px}.wc-ring-types small{font-size:12.5px;line-height:1.5;color:#7d7362}
 .wc-template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:16px 0}
 .wc-dialog .wc-template-grid button{margin:0;padding:0 8px 12px;background:#fff;border-color:var(--wc-line);font-size:13px;line-height:1.35}.wc-dialog .wc-template-grid button:hover{border-color:#a77c44}
-.wc-template-thumb{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.wc-template-thumb{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
 .wc-option .wc-template-thumb{max-width:130px;margin:0 auto 4px}
 .wc-free-board{height:330px;overflow-y:auto;margin:0 0 16px;border:1px solid var(--wc-line);background:#faf8f4;text-align:center}
 .wc-free-board svg{display:inline-block;width:auto;height:auto;vertical-align:top;touch-action:pan-y}.wc-free-board text{font-size:11px;fill:#6b5f4c;pointer-events:none}
