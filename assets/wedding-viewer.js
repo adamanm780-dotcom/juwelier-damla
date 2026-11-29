@@ -11,7 +11,7 @@ import {engravingMaps,engravedMetal,faceInward} from './engraving.js?v=20261129-
 import {RingPhoto} from './ring-photo.js?v=20261129-photo1';
 import {ContactShadows} from './contact-shadow.js?v=20261129-photo1';
 import {METALS,GEM_COLORS,FONTS,engravingFont,clone} from './wedding-catalog.js?v=4';
-import {effectiveDivision,stoneSize,count,OPTIONS,STONE_DATA,PROFILES} from './wedding-state.js?v=4';
+import {effectiveDivision,stoneSize,count,OPTIONS,STONE_DATA,PROFILES} from './wedding-state.js?v=5';
 const STAMPS=new Map(),SPIN=[-.1,-.42];
 const PHOTO_FADE=[14,90];
 const TAU=Math.PI*2,up=new THREE.Vector3(0,1,0),FRAME_MARGIN=1.01;

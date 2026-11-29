@@ -1,4 +1,5 @@
 import {METALS,FINISHES,PRESETS,CUTS,QUALITIES,GROOVES,FONTS,ENGRAVINGS,EDGE_TYPES,ORIENTATIONS,defaults,initialState,clone,number} from './wedding-catalog.js?v=4';
+import {metalPrice,machiningPrice,stonePrice,engravingPrice,housePrice} from './wedding-prices.js?v=1';
 const read=async name=>{const response=await fetch(new URL(name,import.meta.url));if(!response.ok)throw new Error('Auswahldaten fehlen: '+name);return response.json();};
 export const [OPTIONS,PROFILES,DIMENSIONS]=await Promise.all([read('wedding-options.json?v=3'),read('wedding-profiles.json?v=3'),read('wedding-dimensions.json?v=3')]);
 export let STONE_DATA={presets:{},size_catalogs:{brilliant:OPTIONS.sizes}};
@@ -121,12 +122,12 @@ export function decodeLegacy(text){
 }
 export function decode(text){if(text.includes('#k='))return decodeLegacy(text);const code=text.includes('#d=')?text.split('#d=')[1]:text.replace(/^DAM3-/,'');if(code.length>1500000)throw Error('Der Entwurf ist zu groß.');const bytes=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));return normalizeState(JSON.parse(new TextDecoder().decode(bytes)));}
 export function estimate(k){
- const division=effectiveDivision(k),total=division.rates.reduce((a,b)=>a+b,0);let weight=0,material=0;
+ const division=effectiveDivision(k),total=division.rates.reduce((a,b)=>a+b,0);let weight=0;
  const volume=(Math.pow(k.size/(2*Math.PI)+k.height,2)-Math.pow(k.size/(2*Math.PI),2))*Math.PI*k.width*.82/1000;
- division.rates.forEach((r,i)=>{const metal=k.metals[i],m=METALS[metal.color],g=volume*r/total*m.density;weight+=g;material+=g*(metal.color==='silver'?7:metal.color==='palladium'?57:metal.color==='platinum'?78:metal.grade*.09);});
- let stoneCost=0;const gem=(s,q)=>q==='lab-grown/F/VS'?24+s.carat*200:55+s.carat*1600;
- if(k.stone.preset==='free')stoneCost=k.stone.free.reduce((a,s)=>a+gem(OPTIONS.sizes.find(x=>x.id===s.size)||OPTIONS.sizes[0],s.quality),0);
- else if(k.stone.preset!=='none'){stoneCost=count(k)*gem(stoneSize(k),k.stone.quality);if(k.stone.preset==='combined')stoneCost+=count(k,true)*gem(stoneSize(k,true),k.stone.secondaryQuality);}
- const sum=130+material+stoneCost+(division.rates.length-1)*70+k.groove.quantity*25+(k.edge.type==='none'?0:35)+(k.engraving.type==='none'?0:30)+k.metals.slice(0,division.rates.length).filter(m=>m.finish!=='polished').length*25;
- return{weight,price:Math.round(sum/10)*10,stones:count(k)+(k.stone.preset==='combined'?count(k,true):0)};
+ division.rates.forEach((r,i)=>{weight+=volume*r/total*METALS[k.metals[i].color].density;});
+ let stones=0;
+ if(k.stone.preset==='free')stones=k.stone.free.reduce((a,s)=>a+stonePrice(OPTIONS.sizes.find(x=>x.id===s.size)||OPTIONS.sizes[0],s.quality),0);
+ else if(k.stone.preset!=='none'){stones=count(k)*stonePrice(stoneSize(k),k.stone.quality,k.stone.cut);if(k.stone.preset==='combined')stones+=count(k,true)*stonePrice(stoneSize(k,true),k.stone.secondaryQuality);}
+ const list=metalPrice(k,division.rates)+machiningPrice(k,division)+stones+engravingPrice(k.engraving);
+ return{weight,list:Math.round(list),price:housePrice(list),stones:count(k)+(k.stone.preset==='combined'?count(k,true):0)};
 }
