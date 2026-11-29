@@ -1,8 +1,8 @@
-import {individualMarkup,mountIndividual} from './wedding-engraving.js?v=4';
-import * as C from './wedding-catalog.js?v=4';
-import * as S from './wedding-state.js?v=4';
-import {WeddingViewer} from './wedding-viewer.js?v=20261129-photo1';
-import {TYPES,TYPE_TEXT,TEMPLATES,MEMOIRE,MAX_RINGS,stepsFor,ringLabel,pairIndices} from './wedding-types.js?v=4';
+import {individualMarkup,mountIndividual} from './wedding-engraving.js?v=6';
+import * as C from './wedding-catalog.js?v=6';
+import * as S from './wedding-state.js?v=6';
+import {WeddingViewer} from './wedding-viewer.js?v=20261129-opt1';
+import {TYPES,TYPE_TEXT,TEMPLATES,MEMOIRE,MAX_RINGS,stepsFor,ringLabel,pairIndices} from './wedding-types.js?v=6';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 let state=S.normalizeState(C.initialState()),step=0,segment=0,divisionCount=1,undo=[],notice='',viewer,saveTimer;
@@ -81,7 +81,7 @@ function metals(k){
  out+=choices('Oberfläche',`metals.${segment}.finish`,C.FINISHES,m.finish,{visual:id=>`<img class="wc-finish-thumb" data-finish="${id}" src="assets/configurator-finishes/${id}.jpg?v=4" alt="" loading="lazy" width="300" height="180">`});
  return out;
 }
-function stoneQuantity(k,secondary=false){const path=secondary?'secondaryQuantity':k.stone.preset.startsWith('memoire')?'memoireQuantity':'quantity',max=S.maxQuantity(k,secondary);const values=[{id:'ringDependent33',label:'⅓ Ringumfang'},{id:'ringDependent50',label:'½ Ringumfang'},{id:'ringDependent100',label:'Ganzer Ringumfang'},...Array.from({length:max},(_,i)=>({id:i+1,label:(i+1)+' '+(i?'Steine':'Stein')})).filter(x=>!secondary||Number(x.id)%2===0)];for(const v of values.slice(0,3))v.label+=' ('+(v.id==='ringDependent33'?Math.round(max/3):Math.floor(max*Number(v.id.slice(13))/100))+')';return select(secondary?'Anzahl der Nebensteine':'Steinanzahl','stone.'+path,values,k.stone[path]);}
+function stoneQuantity(k,secondary=false){const path=secondary?'secondaryQuantity':k.stone.preset.startsWith('memoire')?'memoireQuantity':'quantity',max=S.maxQuantity(k,secondary);const values=[{id:'ringDependent33',label:'⅓ Ringumfang'},{id:'ringDependent50',label:'½ Ringumfang'},{id:'ringDependent100',label:'Ganzer Ringumfang'},...Array.from({length:max},(_,i)=>({id:i+1,label:(i+1)+' '+(i?'Steine':'Stein')})).filter(x=>!secondary||Number(x.id)%2===0)];for(const v of values.slice(0,3))v.label+=' ('+S.count({...k,stone:{...k.stone,[path]:v.id,bothSides:false,rows:1}},secondary)+')';return select(secondary?'Anzahl der Nebensteine':'Steinanzahl','stone.'+path,values,k.stone[path]);}
 const spreadLabels={together:'Zusammenhängend','stoneDependent-25':'Abstand ¼ Stein','stoneDependent-50':'Abstand ½ Stein','stoneDependent-100':'Abstand 1 Stein','stoneDependent-200':'Abstand 2 Steine','ringDependent-33':'Über ⅓ des Rings','ringDependent-50':'Über ½ des Rings','ringDependent-100':'Über den ganzen Ring'};
 function sizeSelect(k,secondary=false){const path=secondary?'secondarySize':'size';const cut=secondary?'brilliant':k.stone.cut,available=S.sizes(k,secondary).map(x=>x.id);return select(secondary?'Größe der Nebensteine':'Steingröße','stone.'+path,(S.STONE_DATA.size_catalogs[cut]||S.OPTIONS.sizes).map(s=>({id:s.id,label:s.carat.toLocaleString('de-DE',{maximumFractionDigits:3})+' ct · '+C.mm(s.width)+(s.height!==s.width?' × '+C.mm(s.height):'')+(s.rotation?' · '+s.rotation+'° gedreht':''),disabled:!available.includes(s.id)})),k.stone[path]);}
 // Kind of stone first, then the qualities of that kind.

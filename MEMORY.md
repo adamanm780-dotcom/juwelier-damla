@@ -67,3 +67,10 @@ Nutzerauftrag: Ringe „genauso realistisch wie konfigurator.schwarz-trauringe.d
 - Nutzer: NUR die drei Bilder im Slider „Ein Blick in unsere Auswahl“ (`verlobungsringe.html`) sollten neu sein, und zwar schön generiert. Rohe Handyfotos aus dem Laden gefielen ihm nicht und sind wieder raus; alle anderen Seiten behalten die Bildserie V2.
 - Neue Motive `assets/verlobung-serie/` (GPT Image 2.6, Vorlagen: echte Vitrine-Ringe v06, v10, v17): champagnerfarbene Seide, warmes Abendlicht, Filmkorn. Texte behaupten nicht, dass es Ladenfotos sind.
 - Laufband = Goldkette mit gezeichneten Anhängern, erzeugt von `laufband.py` (in `build-index.py` eingebunden). Vier Sätze, damit 3440 px gefüllt sind.
+
+## Mehr Auswahl im Trauring-Konfigurator (29.11.2026)
+- Auftrag: alle Auswahlmöglichkeiten, die der Schwarz-Konfigurator zusätzlich hat. Neu: bis zu 4 Ringe je Entwurf (umbenennen, verschieben, entfernen), Ringarten `profile`/`engagement`/`memoire` (`assets/wedding-types.js`), 14 Verlobungsring- und 4 Memoire-Vorlagen, Versatz entlang der Welle, Zeichenfläche für freie Steine, Art der Steine (natürlich/farbig/Lab Grown), Maße und Fugenposition je Ring beim Ringpaar, Aufteilung nach ein-/zwei-/dreifarbig.
+- Memoire: Breite 2/2,5/3 mm mit fester Höhe 1,6/1,8/2,0; Steinabstände `MEMOIRE.space` ergeben die Steinzahlen der Vorlage (47/35/22 …). Ringpaar = die ersten beiden Trauringe; andere Ringe werden immer einzeln bearbeitet.
+- Vorlagenbilder `assets/ring-vorlagen/*.webp` sind mit dem eigenen Fotomodus gerendert (`.cache/damla-ring-qa/opt_thumbs.py`), keine fremden Bilder.
+- Preise kommen aus `wedding-prices.js` (andere Arbeit); die neuen Ringe treffen die Vergleichspreise auf 0,2 %.
+- Der BVH-Worker wird neu gestartet, wenn ein veralteter Aufbau noch läuft; schlanke Zusatzringe werden gröber geschnitten (`fineness`).

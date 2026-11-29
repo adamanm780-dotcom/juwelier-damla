@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { sideSizes } from './engagement-state.js?v=20261129-photo1';
-import { CUT, clawLayout, diameter, girdleOutline, clawStone, stoneMesh, stoneOptics, accentOptics, available } from './engagement-stones.js?v=20261129-photo1';
-import { basketGeometry } from './engagement-basket.js?v=20261129-photo1';
+import { sideSizes } from './engagement-state.js?v=20261129-opt1';
+import { CUT, clawLayout, diameter, girdleOutline, clawStone, stoneMesh, stoneOptics, accentOptics, available } from './engagement-stones.js?v=20261129-opt1';
+import { basketGeometry } from './engagement-basket.js?v=20261129-opt1';
 // The ring's head: centre stone(s), their claws, bezels, halos, hidden halo, surprise stone and side stones.
 // Ring space: y up, band axis z; the head sits on the shank top at x = 0. Units mm.
 

@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/OrbitControls.js';
-import { loadJewelry, weddingGeometry, createStudio, metalMaterial } from './jewelry-studio.js?v=20261129-photo1';
-import * as S from './engagement-state.js?v=20261129-photo1';
-import { createRingStudio, applyCameraResponse } from './ring-studio.js?v=20261129-photo1';
-import { enhanceMetal, syncRingOptics, metalF0, metalF82 } from './ring-optics.js?v=20261129-photo1';
-import { RingPhoto } from './ring-photo.js?v=20261129-photo1';
-import { ContactShadows } from './contact-shadow.js?v=20261129-photo1';
-import { engravingMaps, engravedMetal, faceInward } from './engraving.js?v=20261129-photo1';
-import { CUT, diameter, libraryState, loadLibrary, accentOptics } from './engagement-stones.js?v=20261129-photo1';
-import { buildHead, requiredCuts, sideCutOf, secondCutOf } from './engagement-head.js?v=20261129-photo1';
-import { buildShank, shankTop } from './engagement-shank.js?v=20261129-photo1';
+import { loadJewelry, weddingGeometry, createStudio, metalMaterial } from './jewelry-studio.js?v=20261129-opt1';
+import * as S from './engagement-state.js?v=20261129-opt1';
+import { createRingStudio, applyCameraResponse } from './ring-studio.js?v=20261129-opt1';
+import { enhanceMetal, syncRingOptics, metalF0, metalF82 } from './ring-optics.js?v=20261129-opt1';
+import { RingPhoto } from './ring-photo.js?v=20261129-opt1';
+import { ContactShadows } from './contact-shadow.js?v=20261129-opt1';
+import { engravingMaps, engravedMetal, faceInward } from './engraving.js?v=20261129-opt1';
+import { CUT, diameter, libraryState, loadLibrary, accentOptics } from './engagement-stones.js?v=20261129-opt1';
+import { buildHead, requiredCuts, sideCutOf, secondCutOf } from './engagement-head.js?v=20261129-opt1';
+import { buildShank, shankTop } from './engagement-shank.js?v=20261129-opt1';
 
 const $=id=>document.getElementById(id);
 const format=n=>n.toLocaleString('de-DE',{maximumFractionDigits:2});

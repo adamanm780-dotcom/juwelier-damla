@@ -4,7 +4,7 @@
  * light the metal throws onto the floor come out of the same simulation. The result fades in over the live view.
  * Same studio light, alloys, finishes and camera curve as the live view. Geometry: ring-bvh.js (worker). */
 import * as THREE from 'three';
-import {ALLOY_GRADE} from './ring-optics.js?v=20261129-photo1';
+import {ALLOY_GRADE} from './ring-optics.js?v=20261129-opt1';
 
 const W = 2048, MAX_MATERIALS = 64;
 const vertexShader = `precision highp float; in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -283,7 +283,7 @@ export class RingPhoto {
  }
  startWorker() {
   this.worker?.terminate(); this.building = false;
-  this.worker = new Worker(new URL('./ring-bvh.js?v=20261129-photo1', import.meta.url), {type: 'module'});
+  this.worker = new Worker(new URL('./ring-bvh.js?v=20261129-opt1', import.meta.url), {type: 'module'});
   this.worker.onmessage = e => { this.building = false; this.receive(e.data); }; this.worker.onerror = e => { console.warn('Fotomodus:', e.message); this.supported = false; };
  }
  setStudio(studio) {

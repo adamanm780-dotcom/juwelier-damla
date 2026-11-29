@@ -7,7 +7,7 @@ export const TYPE_TEXT={profile:'Ein weiterer Trauring, frei gestaltbar.',engage
 export const MEMOIRE={
  heights:{2:1.6,2.5:1.8,3:2},
  presets:{bezel:'Eingerieben',section:'Verschnitt',channel:'Kanal',bar:'Steg'},
- space:{bezel:.4,section:.26,channel:.22,bar:1.5},
+ space:{bezel:.4,section:.26,channel:.22,bar:1},
  sizes:{
   2:{bezel:['brilliant-50-0'],section:['brilliant-50-0'],channel:['brilliant-50-0'],bar:['brilliant-150-0']},
   2.5:{bezel:['brilliant-100-0','brilliant-150-0'],section:['brilliant-100-0','brilliant-150-0'],channel:['brilliant-100-0','brilliant-150-0'],bar:['brilliant-200-0','brilliant-300-0']},

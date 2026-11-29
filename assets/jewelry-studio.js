@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/GLTFLoader.js';
-import { brilliantGeometry } from './brilliant.js?v=20261129-photo1';
+import { brilliantGeometry } from './brilliant.js?v=20261129-opt1';
 import { RGBELoader } from './vendor/RGBELoader.js';
 
 let library;
