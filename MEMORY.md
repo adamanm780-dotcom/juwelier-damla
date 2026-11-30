@@ -74,3 +74,10 @@ Nutzerauftrag: Ringe „genauso realistisch wie konfigurator.schwarz-trauringe.d
 - Vorlagenbilder `assets/ring-vorlagen/*.webp` sind mit dem eigenen Fotomodus gerendert (`.cache/damla-ring-qa/opt_thumbs.py`), keine fremden Bilder.
 - Preise kommen aus `wedding-prices.js` (andere Arbeit); die neuen Ringe treffen die Vergleichspreise auf 0,2 %.
 - Der BVH-Worker wird neu gestartet, wenn ein veralteter Aufbau noch läuft; schlanke Zusatzringe werden gröber geschnitten (`fineness`).
+
+## Goldpreis-Automatik (30.11.2026)
+- `tools/goldpreis.py` (in beiden Repos gleich) + `assets/metall-kurse.json` (einzige Quelle) -> erzeugt `assets/metal-rates.js`. `basis` = Kurse, zu denen die Preislisten gemessen wurden; nie einzeln ändern, nur zusammen mit neuen Preislisten.
+- Website-Workflow „Goldpreis pruefen“ (Mo–Fr): zwei Quellen (gold-api.com, Swissquote) müssen übereinstimmen; Anpassung erst ab 5 % Gold bzw. 10 % Platin/Palladium/Silber gegenüber dem letzten Stand; Sprünge über 20 % werden gestoppt (von Hand mit „bestaetigt“ starten). Der Shop-Workflow übernimmt den Stand der Website.
+- Konfigurator: `metalShift()` in `wedding-prices.js`. Nur der Metallanteil bewegt sich (585 Gold +10 % = rund +6,7 % Ringpreis), danach Hausrabatt und ganze Euro.
+- Einzelstücke im Shop: Schildpreis in `storefront-data.json` bleibt unverändert, beim Bauen kommt nur die Goldwertänderung (Gewicht × Feingehalt × Kursänderung × 1,19) dazu.
+- `shop.html`/`shop-produkt.html` der Website sind ein Entwurf und werden von der Automatik NICHT neu gebaut.

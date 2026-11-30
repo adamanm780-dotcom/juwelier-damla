@@ -1,0 +1,52 @@
+name: Goldpreis pruefen
+
+# Werktags: Kurse aus zwei Quellen holen. Nur bei grossen Schwankungen werden
+# die Preise neu gerechnet und veroeffentlicht (Regeln: tools/goldpreis.py).
+on:
+  schedule:
+    - cron: '17 6 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      bestaetigt:
+        description: Auch Spruenge ueber 20 % uebernehmen
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  actions: write
+
+concurrency: goldpreis
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Geplante Workflows schlafen nach 60 Tagen ohne Commit ein.
+      - name: Workflow wach halten
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/goldpreis.yml/enable"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Kurse pruefen
+        env:
+          BESTAETIGT: ${{ inputs.bestaetigt || false }}
+        run: python tools/goldpreis.py pruefen
+      - name: Veroeffentlichen
+        run: |
+          if git diff --quiet; then exit 0; fi
+          python check.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/metall-kurse.json assets/metal-rates.js
+          git commit -m "Preise an Edelmetallkurse angepasst"
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

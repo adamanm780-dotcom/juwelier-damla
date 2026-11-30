@@ -1,0 +1,17 @@
+{
+ "einheit": "EUR je Gramm Feinmetall",
+ "basis": {
+  "gold": 108.18,
+  "platinum": 39.5,
+  "palladium": 26.62,
+  "silver": 1.3074,
+  "datum": "2026-11-30"
+ },
+ "aktuell": {
+  "gold": 108.18,
+  "platinum": 39.5,
+  "palladium": 26.62,
+  "silver": 1.3074,
+  "datum": "2026-11-30"
+ }
+}

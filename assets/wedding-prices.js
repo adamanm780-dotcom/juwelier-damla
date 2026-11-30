@@ -1,4 +1,5 @@
 /** Price tables of the wedding ring configurator (EUR incl. VAT, one ring, list price before the house discount). */
+import {REFERENCE,CURRENT} from './metal-rates.js';
 // Metal base price per mm width x mm height x mm length of 585 yellow gold, per profile.
 // w/f: factor per width, c: height curve 1 + c0/h + c1*h/w + c2/(w*h); poly: closed form a + b/w + c/h + d/(w*h) + e*h/w.
 const PROFILE={PB01:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[3.7789,3.7148,3.6486,3.648,3.4766,3.4392,3.3903,3.3714,3.3706,3.379,3.3906,3.3913,3.3559,3.3482,3.2877,3.2885,3.2875],c:[0.0192,-0.1073,-0.2633]},PB03:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5],f:[4.145,3.741,3.5728,3.4256,3.3262,3.2692,3.2146,3.1682,3.1416,3.1192,3.077,3.0609,3.054,3.0399,3.0021,3.0246],c:[-0.0226,-0.123,-0.5699]},PB02:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[3.6153,3.4295,3.3291,3.2645,3.2219,3.196,3.1544,3.1367,3.1264,3.1066,3.0056,3.1528,3.1002,3.0934,3.0781,3.0965,3.0742],c:[0.0191,-0.018,-0.4154]},PB05:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,8.0,8.5,9.0,9.5,10.0],f:[3.3833,3.2544,3.1771,3.1132,3.0735,2.8756,3.0455,3.0294,2.9839,3.0018,2.9611,2.9354,2.9222,2.9638,2.9734,2.9777],c:[0.0072,-0.0204,-0.3723]},PB04:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,10.0],f:[3.6292,3.5273,3.4548,3.4132,3.3891,3.3674,3.3474,3.2937,3.2783,3.2827,3.2589,3.2665,3.2637,3.2439],c:[-0.0429,-0.0555,-0.2088]},PB06:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[3.6654,3.2633,3.2871,3.1694,3.1151,3.0669,3.0325,3.0034,2.9852,3.0051,2.981,2.9694,2.9605,2.9536,2.9475,2.9366,2.9286],c:[-0.0313,-0.0311,-0.4708]},PB08:{w:[2.0,2.5,3.0,3.5,4.0,4.5],f:[2.8242,2.8221,2.8222,2.8222,2.8224,2.8222],c:[0,0,0]},PB09:{w:[4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[2.8268,2.8438,2.8574,2.8661,2.8787,2.8854,2.8956,2.9049,2.9086,2.9122,2.9185,2.9233,2.9252],c:[-0.0173,-0.1203,0.3083]},PB07:{w:[3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[2.8765,2.8097,2.7277,2.6947,2.6767,2.656,2.6132,2.6376,2.6105,2.5886,2.5917,2.5842,2.5945,2.586,2.5835],c:[0.0279,0.0297,-0.5278]},PB10:{w:[4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[3.4732,3.5283,3.5625,3.5794,3.586,3.5823,3.5741,3.562,3.5432,3.5222,3.4971,3.4693,3.44],c:[-0.464,0.0163,1.3779]},PB11:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[1.0635,1.0974,1.0831,1.1082,1.12,1.1175,1.1521,1.2262,1.2383,1.2777,1.2715,1.2873,1.3003,1.3272,1.3374,1.3456,1.3684],c:[1.3023,1.6835,-0.5551]},PB12:{poly:[3.58359,0.00805,0.0189,-0.32802,0.00998]},PB13:{w:[2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0],f:[5.983,5.0112,4.5667,4.283,4.1,3.962,3.8718,3.7949,3.7104,3.6777,3.6214,3.5828,3.5298,3.5157,3.4995,3.4852,3.4725],c:[0.0347,-0.4411,-0.5803]}};
@@ -25,12 +26,21 @@ export function metalBase(k){
  return rate*w*h*(k.size+Math.PI*h);
 }
 const factor=(table,m)=>table[m.color]?.[m.grade]??table[m.color]?.[585]??1;
+// Grams of fine metal per cm3 of alloy; gold colours share one row.
+const FINE={gold:{333:3.66,375:4.2,585:7.66,750:11.55,900:15.75,916:16.3},palladium:{500:5.6,950:11.2},platinum:{600:8.9,950:19.1},silver:{925:9.6}};
+// List price per EUR of fine metal value, relative to 585 yellow gold (fitted on the list prices of 14 gold alloys).
+const METAL_SHARE=.000807;
+/** Change of the list price since the tables were taken, caused by the metal market. */
+export function metalShift(k,rates,reference=REFERENCE,current=CURRENT){
+ const total=rates.reduce((a,b)=>a+b,0);
+ return metalBase(k)*METAL_SHARE*rates.reduce((sum,r,i)=>{const {color,grade}=k.metals[i],m=FINE[color]?color:'gold';return sum+r/total*(FINE[m][grade]??FINE[m][585]??0)*(current[m]-reference[m]);},0);
+}
 /** Metal of all segments including multi-colour surcharge and rhodium plating. */
 export function metalPrice(k,rates){
  const total=rates.reduce((a,b)=>a+b,0),metals=rates.map((_,i)=>k.metals[i]),colours=new Set(metals.map(m=>m.color));
  const share=rates.reduce((sum,r,i)=>sum+r/total*factor(colours.size>1?MULTI:SINGLE,metals[i]),0);
  const three=colours.size>2?THREE[metals.find(m=>THREE[m.grade])?.grade]||.17:0;
- return metalBase(k)*(share+three)+(colours.has('white')||colours.has('silver')?RHODIUM:0);
+ return metalBase(k)*(share+three)+metalShift(k,rates)+(colours.has('white')||colours.has('silver')?RHODIUM:0);
 }
 /** Grooves, parting lines, steps and curved or slanted transitions. */
 export function machiningPrice(k,division){
