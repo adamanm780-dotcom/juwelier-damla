@@ -1229,7 +1229,7 @@ KF_BODY_ENDE = """
     }
   }
   </script>
-  <script type="module" src="assets/konfigurator.js?v=20261130-kurs1"></script>
+  <script type="module" src="assets/konfigurator.js?v=20261130-paar1"></script>
 """
 
 PAGES = [
@@ -1239,7 +1239,7 @@ PAGES = [
          name='Verlobungsring-Konfigurator', active='verlobungsringe.html',
          body=io.open(os.path.join(DIR, 'verlobungsring-konfigurator.body.html'), encoding='utf-8').read(),
          services=None, extrahead=KF_HEAD,
-         extrabody=KF_BODY_ENDE.replace('assets/konfigurator.js?v=20261130-kurs1', 'assets/engagement-configurator.js?v=20261129-opt1')),
+         extrabody=KF_BODY_ENDE.replace('assets/konfigurator.js?v=20261130-paar1', 'assets/engagement-configurator.js?v=20261129-opt1')),
     dict(slug='trauringe.html',
          title='Trauringe – unsere Ringauswahl | Juwelier Damla Wiesbaden',
          desc='Trauringe bei Juwelier Damla in Wiesbaden: neun fotografische Ansichten, '
