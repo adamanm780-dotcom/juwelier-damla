@@ -81,3 +81,9 @@ Nutzerauftrag: Ringe „genauso realistisch wie konfigurator.schwarz-trauringe.d
 - Konfigurator: `metalShift()` in `wedding-prices.js`. Nur der Metallanteil bewegt sich (585 Gold +10 % = rund +6,7 % Ringpreis), danach Hausrabatt und ganze Euro.
 - Einzelstücke im Shop: Schildpreis in `storefront-data.json` bleibt unverändert, beim Bauen kommt nur die Goldwertänderung (Gewicht × Feingehalt × Kursänderung × 1,19) dazu.
 - `shop.html`/`shop-produkt.html` der Website sind ein Entwurf und werden von der Automatik NICHT neu gebaut.
+
+## Feinschliff nach Nutzervergleich (30.11.2026)
+- Anlass: Screenshot des Schwarz-Konfigurators (Platin/Rotgold mit Perlfuge, Gelbgold schrägmatt), „da sieht es immer nochmal einen Ticken besser aus“.
+- Mattierung = feine Haarlinien über weich sichtbarem Studiolicht (`streaks`, 3-mm-Kachel, zweite Lage im Foto), Helligkeit über `envMapIntensity` (.8/.84). three wendet das bei `scene.environment` NICHT selbst an: Live-Ansicht über `uMatte`, Foto über `D.w`. Zielwerte Gelbgold 585 schrägmatt: Mitte ≈ 220/195/135.
+- Perlfuge = echte Perlen (`beads`) in flacher Rinne. Innen/außen-Teilung sitzt an der Innenkante. Stempel nennt alle Legierungen. Wellen-/Diagonalgrenzen werden ins Netz geschnitten (`splitTriangles`). Rotgold pastelliger (ersetzt „kupfriger“ vom 29.11.).
+- Foto: ab der fünften Metallreflexion weiches Studiolicht statt Schwarz (sonst gezahnte schwarze Bohrung bei flachen Profilen).
