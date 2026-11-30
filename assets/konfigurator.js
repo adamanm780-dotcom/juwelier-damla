@@ -1,7 +1,7 @@
 import {individualMarkup,mountIndividual} from './wedding-engraving.js?v=6';
 import * as C from './wedding-catalog.js?v=6';
 import * as S from './wedding-state.js?v=6';
-import {WeddingViewer} from './wedding-viewer.js?v=20261129-opt1';
+import {WeddingViewer} from './wedding-viewer.js?v=20261130-look1';
 import {TYPES,TYPE_TEXT,TEMPLATES,MEMOIRE,MAX_RINGS,stepsFor,ringLabel,pairIndices} from './wedding-types.js?v=6';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});

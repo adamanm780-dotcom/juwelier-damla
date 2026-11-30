@@ -4,7 +4,7 @@
  * light the metal throws onto the floor come out of the same simulation. The result fades in over the live view.
  * Same studio light, alloys, finishes and camera curve as the live view. Geometry: ring-bvh.js (worker). */
 import * as THREE from 'three';
-import {ALLOY_GRADE} from './ring-optics.js?v=20261129-opt1';
+import {ALLOY_GRADE} from './ring-optics.js?v=20261130-look1';
 
 const W = 2048, MAX_MATERIALS = 64;
 const vertexShader = `precision highp float; in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -181,6 +181,8 @@ void main(){
    bool relief = B.z > 99.5; vec4 m = relief ? texture(reliefMaps, vec3(uv, B.z - 100.0)) : texture(finishMaps, vec3(uv * C.xy, B.z));
    if(relief && (away || rnd() > m.a)){ o = p + d * 1e-3; continue; }
    if(relief) occl = mix(1.0, .5, m.a);
+   // A second, finer layer of hairlines at an unrelated scale hides the repeat of the tile.
+   if(!relief && B.y > 0.0) m.rgb = mix(m.rgb, texture(finishMaps, vec3(uv * floor(C.xy * 1.62 + .5) + .37, B.z)).rgb, .5);
    rough *= m.b; vec2 s = (m.rg * 2.0 - 1.0) * B.w; n = normalize(T * s.x + Bt * s.y + n * sqrt(max(.05, 1.0 - dot(m.rg * 2.0 - 1.0, m.rg * 2.0 - 1.0)))); T = normalize(T - n * dot(n, T)); Bt = cross(n, T);
   }
   else if(dot(T, T) > 0.0 && abs(duv) > 1e-12){
@@ -194,8 +196,11 @@ void main(){
    d = reflect(d, ng); through *= mix(vec3(.01), vec3(1.0), .17 + .83 * pow(1.0 - clamp(dot(d, ng), 0.0, 1.0), 5.0)); o = p + ng * 1e-3; viaGem = true; if(++metalBounces > 6) break;
    continue;
   }
-  if(++metalBounces > 9) break;
+  // Deep inside a bore light would creep along the wall for dozens of reflections; from the fifth on it reads the soft studio.
+  if(++metalBounces > 4){ light += through * textureLod(envMetal, d, 4.5).rgb; break; }
   if(metalBounces == 1 && gemBounces == 0 && !floorPath && C.z > 0.0) tint = A.rgb / max(A.r, max(A.g, A.b));
+  // Light that has already bounced off the metal keeps less of its colour: a deep bore stays the colour of the alloy.
+  if(metalBounces > 1) f0 = mix(f0, vec3(max(f0.r, max(f0.g, f0.b))), .6);
   // Anisotropic finishes scatter across the tool marks.
   float cr = cos(C.w), sr = sin(C.w); vec3 X = T * cr + Bt * sr, Y = cross(n, X);
   vec2 alpha = vec2(max(.0004, rough * rough)); if(B.y > 0.0) alpha.x = max(alpha.x, B.y * B.y * .24);
@@ -206,7 +211,7 @@ void main(){
   F -= (f0 + (1.0 - f0) * .462664) * (1.0 - D.xyz) * 17.6479 * mu * pow(1.0 - mu, 6.0);
   // Wide lobes read a prefiltered studio: the same light with a fraction of the noise.
   blur = max(blur - 2.0, clamp(log2(min(alpha.x, alpha.y) * 180.0), 0.0, 4.5));
-  through *= max(F, 0.0) * mix(1.0, G, .7) * occl;
+  through *= max(F, 0.0) * mix(1.0, G, .7) * occl * (metalBounces == 1 ? D.w : 1.0);
   d = normalize(X * l.x + Y * l.y + n * l.z); float below = dot(d, ng); if(below <= .004) d = normalize(d + ng * (.008 - below));
   o = p + ng * 1e-3;
   if(bounce > 6){ float keep = clamp(max(through.r, max(through.g, through.b)), .05, 1.0); if(rnd() > keep) break; through /= keep; }
@@ -283,7 +288,7 @@ export class RingPhoto {
  }
  startWorker() {
   this.worker?.terminate(); this.building = false;
-  this.worker = new Worker(new URL('./ring-bvh.js?v=20261129-opt1', import.meta.url), {type: 'module'});
+  this.worker = new Worker(new URL('./ring-bvh.js?v=20261130-look1', import.meta.url), {type: 'module'});
   this.worker.onmessage = e => { this.building = false; this.receive(e.data); }; this.worker.onerror = e => { console.warn('Fotomodus:', e.message); this.supported = false; };
  }
  setStudio(studio) {
@@ -316,7 +321,7 @@ export class RingPhoto {
    else if (m.metalness < .5) row = {A: [0, 0, 0, 3], B: [m.roughness, 0, -1, 0], C: [1, 1, 0, 0], D: [1, 1, 1, 0]};
    else {
     const f82 = optics?.uF82.value || m.userData.f82 || new THREE.Vector3(1, 1, 1), texture = m.alphaMap ? 100 + layer(reliefs, m.normalMap, m.roughnessMap, m.alphaMap) : m.normalMap ? layer(finishes, m.normalMap, m.roughnessMap) : -1;
-    row = {A: [m.color.r, m.color.g, m.color.b, 1], B: [m.roughness, m.anisotropy || 0, texture, m.normalScale.x * (m.anisotropy ? 1.5 : 1)], C: [m.normalMap?.repeat.x || 1, m.normalMap?.repeat.y || 1, optics?.uChroma.value || 0, m.anisotropyRotation || 0], D: [f82.x, f82.y, f82.z, 0]};
+    row = {A: [m.color.r, m.color.g, m.color.b, 1], B: [m.roughness, m.anisotropy || 0, texture, m.normalScale.x * (m.anisotropy ? 1.5 : 1)], C: [m.normalMap?.repeat.x || 1, m.normalMap?.repeat.y || 1, optics?.uChroma.value || 0, m.anisotropyRotation || 0], D: [f82.x, f82.y, f82.z, m.envMapIntensity ?? 1]}; if (m.userData.photo) { row.B[0] = m.userData.photo.roughness; row.B[3] = m.userData.photo.normal * (m.anisotropy ? 1.5 : 1); }
    }
    // Equal looks share one slot: a halo has dozens of stones and beads, but only a few materials.
    const key = JSON.stringify(row, (_, x) => typeof x === 'number' ? Number(x.toPrecision(3)) : x); if (keys.has(key)) return keys.get(key);

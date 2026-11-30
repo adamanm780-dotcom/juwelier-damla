@@ -13,13 +13,13 @@ import * as THREE from 'three';
 // a* +1..+11, b* 14..36); white, platinum and palladium follow rhodium/Pt/Pd reflectance.
 const F0 = {
  yellow: [[333, [.863, .752, .576]], [375, [.884, .749, .546]], [585, [.95, .766, .418]], [750, [.977, .708, .380]], [900, [1, .691, .331]], [916, [1, .690, .327]]],
- red: [[333, [.91, .655, .54]], [375, [.925, .645, .525]], [585, [.945, .64, .475]], [750, [.955, .615, .45]]],
+ red: [[333, [.91, .655, .54]], [375, [.925, .645, .525]], [585, [.96, .68, .54]], [750, [.968, .67, .535]]],
  honey: [[585, [.99, .665, .33]], [750, [1, .635, .27]]],
  champagne: [[585, [.88, .745, .63]], [750, [.895, .74, .61]]],
  white: [[333, [.762, .764, .766]], [375, [.765, .767, .769]], [585, [.77, .773, .777]], [750, [.78, .783, .787]]],
  gray: [[585, [.47, .47, .46]], [750, [.49, .49, .48]]],
  palladium: [[500, [.66, .65, .63]], [950, [.69, .68, .66]]],
- platinum: [[600, [.60, .605, .60]], [950, [.62, .625, .62]]],
+ platinum: [[600, [.655, .66, .655]], [950, [.675, .68, .675]]],
  silver: [[925, [.955, .945, .915]]]
 };
 export function metalF0(color, grade = 585) {
@@ -102,7 +102,7 @@ export function enhanceMetal(material, bore = null) {
   uEdgeTint: {value: OPTICS.edgeTint}, uF82: {value: material.userData.f82 || f82FromColor(material.color)},
   uChroma: {value: OPTICS.chromaLift * THREE.MathUtils.smoothstep(alloyChroma(material.color), .15, .4)},
   uBore: {value: new THREE.Vector4(bore?.radius || 1, bore?.halfWidth || 1, OPTICS.boreFeather, OPTICS.boreGain)},
-  uExposure: {value: .92}, uToLocal: {value: new THREE.Matrix3()}, uToWorld: {value: new THREE.Matrix3()}
+  uExposure: {value: .92}, uMatte: {value: (material.envMapIntensity ?? 1) * (material.userData.live ?? 1)}, uToLocal: {value: new THREE.Matrix3()}, uToWorld: {value: new THREE.Matrix3()}
  };
  material.userData.ringOptics = uniforms;
  if (!opticsAvailable) return material;
@@ -117,14 +117,15 @@ export function enhanceMetal(material, bore = null) {
   }
   shader.fragmentShader = shader.fragmentShader
    .replace('#include <common>', `#include <common>
-uniform float uEdgeTint; uniform vec3 uF82; uniform vec4 uBore; uniform mat3 uToLocal; uniform mat3 uToWorld; uniform float uChroma; uniform float uExposure;
+uniform float uEdgeTint; uniform vec3 uF82; uniform vec4 uBore; uniform mat3 uToLocal; uniform mat3 uToWorld; uniform float uChroma; uniform float uExposure; uniform float uMatte;
 ${ALLOY_GRADE}
 #ifdef RING_BORE
 varying vec3 vRingLocal; varying vec3 vRingLocalNormal;
 #endif`)
    .replace('#include <lights_physical_pars_fragment>', LIGHTS_CHUNK)
    .replace('#include <envmap_physical_pars_fragment>', ENV_CHUNK)
-   .replace('#include <opaque_fragment>', `if ( uChroma > 0.0 ) {
+   .replace('#include <opaque_fragment>', `outgoingLight *= uMatte;
+if ( uChroma > 0.0 ) {
 	float ringPeak = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) * uExposure;
 	ringPeak = ringPeak < 0.76 ? ringPeak : 1.0 - 0.0576 / ( ringPeak - 0.52 );
 	outgoingLight *= alloyGrade( diffuse / max( diffuse.r, max( diffuse.g, diffuse.b ) ), ringPeak );

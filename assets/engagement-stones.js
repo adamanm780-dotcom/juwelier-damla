@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/GLTFLoader.js';
-import { diamondMesh } from './jewelry-studio.js?v=20261129-opt1';
-import { stones, colors, accents } from './engagement-state.js?v=20261129-opt1';
+import { diamondMesh } from './jewelry-studio.js?v=20261130-look1';
+import { stones, colors, accents } from './engagement-state.js?v=20261130-look1';
 // Stone shapes, their proportions and claw layouts, the libraries they come from, and their optics.
 
 // ratio: girdle length / width; size: width relative to a round brilliant of the same weight

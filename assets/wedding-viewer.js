@@ -1,15 +1,15 @@
-import {isTension,closedTensionGeometry,stoneChannels,channelDisplacement,stoneFrame,stoneSeats,seatDisplacement,smoothRingSeams} from './wedding-settings.js?v=20261129-opt1';
+import {isTension,closedTensionGeometry,stoneChannels,channelDisplacement,stoneFrame,stoneSeats,seatDisplacement,smoothRingSeams} from './wedding-settings.js?v=20261130-look1';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/OrbitControls.js';
 import {GLTFLoader} from 'three/GLTFLoader.js';
-import {loadJewelry,weddingGeometry,createStudio,diamondMesh} from './jewelry-studio.js?v=20261129-opt1';
+import {loadJewelry,weddingGeometry,createStudio,diamondMesh} from './jewelry-studio.js?v=20261130-look1';
 import {sampleRingProfile} from './wedding-materials.js?v=20260921-blender2';
-import {metalMaterial,metalColor} from './wedding-finishes.js?v=20261129-opt1';
-import {createRingStudio,applyCameraResponse} from './ring-studio.js?v=20261129-opt1';
-import {enhanceMetal,syncRingOptics,metalF82} from './ring-optics.js?v=20261129-opt1';
-import {engravingMaps,engravedMetal,faceInward} from './engraving.js?v=20261129-opt1';
-import {RingPhoto} from './ring-photo.js?v=20261129-opt1';
-import {ContactShadows} from './contact-shadow.js?v=20261129-opt1';
+import {metalMaterial,metalColor} from './wedding-finishes.js?v=20261130-look1';
+import {createRingStudio,applyCameraResponse} from './ring-studio.js?v=20261130-look1';
+import {enhanceMetal,syncRingOptics,metalF82} from './ring-optics.js?v=20261130-look1';
+import {engravingMaps,engravedMetal,faceInward} from './engraving.js?v=20261130-look1';
+import {RingPhoto} from './ring-photo.js?v=20261130-look1';
+import {ContactShadows} from './contact-shadow.js?v=20261130-look1';
 import {METALS,GEM_COLORS,FONTS,engravingFont,clone} from './wedding-catalog.js?v=6';
 import {effectiveDivision,stoneSize,count,followsWave,OPTIONS,STONE_DATA,PROFILES} from './wedding-state.js?v=6';
 import {MAX_RINGS,MEMOIRE} from './wedding-types.js?v=6';
@@ -35,6 +35,22 @@ function adaptiveLathe(points,phis){
  geo.parameters={points,segments:n};return geo;
 }
 
+/** Split every triangle the curve side(x,y,z)=0 passes through. Pieces go to the end of the index, behind the untouched
+ * triangles; returns where they begin (earlier pieces, from `whole` on, count as pieces too). */
+function splitTriangles(geo,side,whole){
+ const pos=geo.attributes.position,n=pos.count,index=geo.index.array,value=new Float32Array(n),names=['position','normal','uv'],data=names.map(a=>Array.from(geo.attributes[a].array)),keep=[],pieces=[],made=new Map();
+ for(let i=0;i<n;i++){const v=side(pos.getX(i),pos.getY(i),pos.getZ(i));value[i]=Math.abs(v)<1e-4?0:v;}
+ const middle=(a,b)=>{const key=a<b?a*n+b:b*n+a;let m=made.get(key);if(m===undefined){const t=value[a]/(value[a]-value[b]);m=data[0].length/3;data.forEach((d,k)=>{const s=k===2?2:3;for(let j=0;j<s;j++)d.push(d[a*s+j]+(d[b*s+j]-d[a*s+j])*t);});made.set(key,m);}return m;};
+ for(let i=0;i<index.length;i+=3){
+  const v=[index[i],index[i+1],index[i+2]],s=v.map(j=>Math.sign(value[j])),to=i<whole?keep:pieces;
+  if(!s.includes(1)||!s.includes(-1)){to.push(...v);continue;}
+  let k=s.findIndex((x,j)=>x&&s[(j+1)%3]!==x&&s[(j+2)%3]!==x);const a=v[k],b=v[(k+1)%3],c=v[(k+2)%3];
+  if(s[(k+1)%3]===0){const m=middle(c,a);pieces.push(a,b,m,b,c,m);}
+  else if(s[(k+2)%3]===0){const m=middle(a,b);pieces.push(a,m,c,m,b,c);}
+  else{const p=middle(a,b),q=middle(c,a);pieces.push(a,p,q,p,b,c,p,c,q);}
+ }
+ const start=keep.length;names.forEach((a,k)=>geo.setAttribute(a,new THREE.Float32BufferAttribute(data[k],k===2?2:3)));geo.setIndex(keep.concat(pieces));return start;
+}
 // Flush setting: a polished bevel runs from the band's surface down to the girdle and closes over it.
 function flushRim(r){const rows=[[.9,.1],[.955,.115],[1.0,.1],[1.06,.145],[1.16,.2],[1.215,.2],[1.25,.16],[1.25,-.12]];return new THREE.LatheGeometry(rows.map(([x,y])=>new THREE.Vector2(x*r,y*r)).reverse(),96);}
 export class WeddingViewer{
@@ -84,14 +100,15 @@ export class WeddingViewer{
    else if(g.form==='square-groove')depth=Math.max(depth,d*Math.min(1,(1-t)*14));
    else if(g.form==='facet-groove')depth=Math.max(depth,d*Math.min(1,(1-t)*2.4));
    else if(g.form==='raised-groove')depth=Math.max(depth,d*(1-Math.sqrt(Math.max(0,1-t*t)))*Math.min(1,(1-t)*20));
-   else if(g.form==='perlage')depth=Math.max(depth,d*.55*(1-t*t)*(1+.45*Math.cos(phi*Math.floor(k.size/(g.width*.8)))));
+   else if(g.form==='perlage')depth=Math.max(depth,d*.62*Math.sqrt(1-t*t));
   }
   for(const side of ['left','right'])if(k.edge.type===side||k.edge.type==='both'){const sign=side==='left'?-1:1,edge=k.width/2-k.edge[side+'Width'];if(sign*y>edge)depth=Math.max(depth,.15*Math.min(1,(sign*y-edge)/.045));}
   const division=divisionOf(k);let sum=0,total=division.rates.reduce((a,b)=>a+b,0);for(let i=0;i<division.rates.length-1;i++){sum+=division.rates[i];if(k.separations[i]){const center=(sum/total-.5)*k.width+this.waveOffset(k,phi);const half=k.separation.width/2,t=Math.abs(y-center)/half;if(t<1){const cut=k.groove.form==='v-groove-60'?half/Math.tan(Math.PI/6)*(1-t):half*Math.sqrt(Math.max(0,1-t*t));depth=Math.max(depth,Math.min(k.height*.65,cut));}}}
   return depth;
  }
  waveOffset(k,phi,d=divisionOf(k)){return d.type==='wave'?Math.sin(phi*k.cycles)*k.width*(d.rates.length===2?.24:.14):d.type==='diagonal'?Math.cos(phi)*k.width*.28:0;}
- metalIndex(k,y,r,phi,d=divisionOf(k)){if(d.type==='horizontal')return r>k.size/TAU+k.height*.54?0:1;const t=(y-this.waveOffset(k,phi,d))/k.width+.5,total=d.rates.reduce((a,b)=>a+b,0);let sum=0;for(let i=0;i<d.rates.length;i++){sum+=d.rates[i]/total;if(t<sum)return i;}return d.rates.length-1;}
+ metalIndex(k,y,r,phi,d=divisionOf(k)){// Inside / outside: the two alloys meet at the inner edge, so the flank belongs to the outer one.
+  if(d.type==='horizontal')return r>this.radius(k,k.width*.492,true)?0:1;const t=(y-this.waveOffset(k,phi,d))/k.width+.5,total=d.rates.reduce((a,b)=>a+b,0);let sum=0;for(let i=0;i<d.rates.length;i++){sum+=d.rates[i]/total;if(t<sum)return i;}return d.rates.length-1;}
  ringGeometry(k){
   let geo=weddingGeometry(this.library.get('Wedding_'+k.profile),k.size/TAU,k.height,k.width);const plan=this.stonePlan(k),channels=stoneChannels(this,k,plan),seats=stoneSeats(k,plan),innerAtY=y=>this.radius(k,y,true);
   if(!isTension(k)&&(k.groove.quantity||k.edge.type!=='none'||k.separations.some(Boolean)||channels.length||seats.length)){
@@ -105,11 +122,14 @@ export class WeddingViewer{
   }
   if(isTension(k)){geo.dispose();geo=closedTensionGeometry(this,k,stoneSize(k).width);}
    const machined=new Float32Array(geo.attributes.position.count);if(channels.length||seats.length){const p=geo.attributes.position,n=geo.attributes.normal;for(let i=0;i<p.count;i++){const args=[p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i)],channel=channelDisplacement(k,channels,...args),seat=seatDisplacement(k,seats,...args,innerAtY),result=channel.depth>seat.depth?channel:seat;p.setXYZ(i,result.x,result.y,result.z);machined[i]=result.depth;}geo.computeVertexNormals();smoothRingSeams(geo);}
-   const pos=geo.attributes.position,norm=geo.attributes.normal,idx=geo.index,groups=Array.from({length:10},()=>[]);const ri=k.size/TAU;
-  const division=divisionOf(k),total=division.rates.reduce((a,b)=>a+b,0),tri=i=>[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
+   const division=divisionOf(k),total=division.rates.reduce((a,b)=>a+b,0),cuts=[];let whole=geo.index.count;
+  // Curved borders between two alloys are cut into the mesh; straight ones already follow its rows.
+  if(division.type==='wave'||division.type==='diagonal'){let sum=0;for(let i=0;i<division.rates.length-1;i++){sum+=division.rates[i];const c=(sum/total-.5)*k.width;for(const o of k.separations[i]?[0,-.49*k.separation.width,.49*k.separation.width]:[0])cuts.push((x,y,z)=>y-c-o-this.waveOffset(k,Math.atan2(z,x),division));}}
+  for(const cut of cuts)whole=Math.min(whole,splitTriangles(geo,cut,whole));
+  const pos=geo.attributes.position,norm=geo.attributes.normal,idx=geo.index,groups=Array.from({length:10},()=>[]),tri=i=>[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
   // Classify whole quads: if the two triangles of a quad choose materials separately, every material
   // border (finish/polished edge, grooves, divisions) zig-zags like a saw blade.
-  for(let i=0;i<idx.count;i+=3){let ids=tri(i);if(i+3<idx.count){const next=tri(i+3);if(next.filter(v=>ids.includes(v)).length===2){ids=ids.concat(next);i+=3;}}
+  for(let i=0;i<idx.count;i+=3){let ids=tri(i);if(i+3<whole){const next=tri(i+3);if(next.filter(v=>ids.includes(v)).length===2){ids=ids.concat(next);i+=3;}}
    const verts=[...new Set(ids)],n=verts.length;let x=0,z=0,lo=1,hi=-1,yLo=Infinity,yHi=-Infinity;for(const j of verts){const vx=pos.getX(j),vz=pos.getZ(j),r=Math.hypot(vx,vz),radial=(norm.getX(j)*vx+norm.getZ(j)*vz)/r,vy=pos.getY(j);x+=vx/n;z+=vz/n;lo=Math.min(lo,radial);hi=Math.max(hi,radial);yLo=Math.min(yLo,vy);yHi=Math.max(yHi,vy);}
    // Midranges: every face between two profile rows gets the same value, so borders follow the rows.
    const nr=(lo+hi)/2,y=(yLo+yHi)/2;const radius=Math.hypot(x,z),phi=Math.atan2(z,x),metal=this.metalIndex(k,y,radius,phi,division);let group=metal*2+(nr>.35?0:1);
@@ -144,10 +164,22 @@ export class WeddingViewer{
   for(const m of materials)enhanceMetal(m,bore);
   const band=new THREE.Mesh(geometry,materials);band.onBeforeRender=()=>syncRingOptics(band);group.add(band);
   const points=this.stonePlan(k);for(const p of points)this.addStone(group,k,p,materials);
+  if(k.groove.form==='perlage'&&!isTension(k))for(const y of k.groove.positions)group.add(this.beads(k,y,points,dimensions));
   
   if(k.engraving.type!=='none'&&(k.engraving.text||k.engraving.art))group.add(this.engraving(k,bore));
   else if(k.engraving.type==='none'||(!k.engraving.text&&!k.engraving.art))group.add(this.fineness(k,bore,index));
   return group;
+ }
+ // Milgrain: a row of small round beads in a shallow channel.
+ beads(k,y,points,dimensions){
+  const g=k.groove,radius=g.width*.3,ring=this.radius(k,y)-radius*.64,n=Math.max(12,Math.round(TAU*ring/(radius*2.04))),unit=new THREE.SphereGeometry(radius,18,8,0,TAU,0,Math.PI*.56).toNonIndexed(),from=unit.attributes,size=from.position.count,position=[],normal=[],v=new THREE.Vector3(),m=new THREE.Matrix4(),x=new THREE.Vector3(),r=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+  for(let i=0;i<n;i++){
+   const phi=i/n*TAU;if(points.some(p=>{const a=Math.atan2(Math.sin(p.phi-phi),Math.cos(p.phi-phi))*ring;return Math.hypot(a,p.y-y)<p.size.width*.66+radius;}))continue;
+   r.set(Math.cos(phi),0,Math.sin(phi));x.crossVectors(r,axis);m.makeBasis(x,r,axis);
+   for(let j=0;j<size;j++){v.fromBufferAttribute(from.position,j).applyMatrix4(m);position.push(v.x+r.x*ring,v.y+y,v.z+r.z*ring);v.fromBufferAttribute(from.normal,j).applyMatrix4(m);normal.push(v.x,v.y,v.z);}
+  }
+  unit.dispose();const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(position.length/3*2),2));
+  const material=enhanceMetal(metalMaterial(k.metals[this.metalIndex(k,y,ring+radius,0)],'polished',dimensions,this.aniso));material.roughness=.1;return new THREE.Mesh(geo,material);
  }
  stonePlan(k){
   const s=k.stone;if(s.preset==='none')return[];const list=[];
@@ -220,12 +252,12 @@ export class WeddingViewer{
  }
  // Fineness stamp inside the band, as on every real ring; a customer engraving takes its place.
  fineness(k,bore,index){
-  const alloy=k.metals[this.metalIndex(k,0,this.radius(k,0,true),0)],text=({platinum:'Pt',palladium:'Pd',silver:'Ag'}[alloy.color]||'Au')+alloy.grade;
+  const alloy=k.metals[this.metalIndex(k,0,this.radius(k,0,true),0)],mark=m=>({platinum:'Pt',palladium:'Pd',silver:'Ag'}[m.color]||'Au')+m.grade,text=[...new Set([alloy,...k.metals.slice(0,divisionOf(k).rates.length)].map(mark))].join('  ');
   if(!STAMPS.has(text)){const mask=document.createElement('canvas');mask.width=2048;mask.height=256;const ctx=mask.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#000';ctx.fillRect(0,0,2048,256);ctx.translate(1024,128);ctx.scale(-.56,1);ctx.fillStyle='#fff';ctx.font='300 112px "Segoe UI","Helvetica Neue",Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';try{ctx.letterSpacing='6px';}catch{}ctx.fillText(text,0,0);STAMPS.set(text,engravingMaps(mask,'laser'));}
   const rows=[],half=Math.min(.36*k.width,1.5);for(let i=0;i<=64;i++){const y=-half+i/32*half;rows.push(new THREE.Vector2(this.radius(k,y,true)-.018,y));}
   const material=engravedMetal(metalColor(alloy),STAMPS.get(text),this.aniso);material.userData.f82=metalF82(METALS[alloy.color]?alloy.color:'yellow');enhanceMetal(material,bore);
   // Centre it on the part of the bore that faces the camera in the resting pose.
-  const at=new THREE.Vector3(index?.2:.49,index?.05:-.12,-.87).applyQuaternion(this.poseFor(index).invert()),centre=Math.atan2(at.x,at.z);
+  const at=new THREE.Vector3(index?.2:.49,index?.05:-.2,-.87).applyQuaternion(this.poseFor(index).invert()),centre=Math.atan2(at.x,at.z);
   const mesh=new THREE.Mesh(faceInward(new THREE.LatheGeometry(rows,256,centre-Math.PI*.8,Math.PI*1.6)),material);mesh.onBeforeRender=()=>syncRingOptics(mesh);return mesh;
  }
  poseFor(i){const ring=new THREE.Object3D();ring.rotation.set(Math.PI/2,0,0);ring.rotateY(Math.PI+SPIN[i]);ring.rotateOnWorldAxis(new THREE.Vector3(0,1,0),TURN[i]);ring.rotateOnWorldAxis(new THREE.Vector3(0,0,1),i===0?-.14:-.03);return ring.quaternion.clone();}

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { surfaceMaps, roughness as FINISH_ROUGHNESS } from './wedding-finishes.js?v=20261129-opt1';
-import { stoneMesh } from './engagement-stones.js?v=20261129-opt1';
+import { surfaceMaps, roughness as FINISH_ROUGHNESS } from './wedding-finishes.js?v=20261130-look1';
+import { stoneMesh } from './engagement-stones.js?v=20261130-look1';
 // The shank: a procedural sweep around the finger with a chosen cross-section profile, width and form, plus
 // cathedral shoulders, pavé, channel walls and milgrain. Ring space: y up, band axis z, x to the right; the
 // angle theta runs from the top (theta = 0) towards +x. Units mm; the inner radius ri is the ring size.
